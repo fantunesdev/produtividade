@@ -38,17 +38,22 @@ class AtividadeSemelhanteTests(TestCase):
     def test_abre_formulario_preenchido_com_tempo_vazio(self):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['X-Frame-Options'], 'DENY')
         form = response.context['form_atividade']
         for campo in ('data', 'area', 'subarea', 'plataforma', 'pessoa', 'descricao', 'detalhamento'):
             self.assertEqual(form.initial[campo], getattr(self.original, campo))
         self.assertIsNone(form['tempo'].value())
         self.assertContains(response, 'value="2024-01-15"')
         self.assertNotContains(response, 'id="cronometro"')
+        self.assertNotContains(response, '<iframe')
+        self.assertContains(response, 'id="form-atividade-semelhante"')
         self.assertEqual(Atividade.objects.count(), 1)
 
     def test_salva_nova_atividade_sem_alterar_original(self):
         response = self.client.post(self.url, self.dados)
-        self.assertContains(response, 'Atividade cadastrada com sucesso.')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'salva': True})
+        self.assertEqual(response.headers['X-Frame-Options'], 'DENY')
         self.assertEqual(Atividade.objects.count(), 2)
         nova = Atividade.objects.exclude(pk=self.original.pk).get()
         self.assertEqual(nova.usuario, self.usuario)
@@ -61,6 +66,7 @@ class AtividadeSemelhanteTests(TestCase):
         self.dados['tempo'] = ''
         response = self.client.post(self.url, self.dados)
         self.assertIn('tempo', response.context['form_atividade'].errors)
+        self.assertEqual(response.headers['X-Frame-Options'], 'DENY')
         self.assertEqual(response.context['form_atividade']['descricao'].value(), self.original.descricao)
         self.assertEqual(Atividade.objects.count(), 1)
 

@@ -1,0 +1,18 @@
+{% load meus_filtros %}
+<form method="post" action="{% url 'cadastrar_atividade_semelhante' atividade_original.pk %}" id="form-atividade-semelhante">
+    {% csrf_token %}
+    {{ form_atividade.non_field_errors }}
+    <div class="box-body">
+        {% for campo in form_atividade %}
+        <div class="form-group">
+            {{ campo.label_tag }}
+            {{ campo|addclass:'form-control' }}
+            {{ campo.errors }}
+        </div>
+        {% endfor %}
+    </div>
+    <div class="box-footer">
+        <button type="submit" class="btn btn-primary">Cadastrar</button>
+        <button type="button" class="btn btn-info" id="cancelar-semelhante">Cancelar</button>
+    </div>
+</form>

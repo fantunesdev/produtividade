@@ -2,6 +2,7 @@ import json
 
 from datetime import date, timedelta
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 
@@ -75,11 +76,10 @@ def cadastrar_atividade_semelhante(request, id):
         atividade.usuario = request.user
         atividade.inicio = atividade.fim = timezone.now()
         atividade.save()
-        return render(request, 'atividades/atividade_semelhante_salva.html')
-    return render(request, 'atividades/form_atividade.html', {
+        return JsonResponse({'salva': True})
+    return render(request, 'atividades/form_atividade_semelhante.html', {
         'form_atividade': form,
-        'atividade_semelhante': True,
-        'template_base': 'atividades/base_modal.html',
+        'atividade_original': original,
     })
 
 

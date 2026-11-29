@@ -122,17 +122,21 @@
 
     </div>
 
-    <dialog id="atividade-semelhante-modal" aria-label="Adicionar atividade semelhante">
+    <dialog id="atividade-semelhante-modal" aria-labelledby="atividade-semelhante-titulo">
         <div class="atividade-semelhante-toolbar">
+            <h3 id="atividade-semelhante-titulo">Adicionar atividade semelhante</h3>
             <button type="button" class="btn" id="fechar-semelhante" aria-label="Fechar modal">Fechar</button>
         </div>
-        <iframe id="atividade-semelhante-frame" title="Cadastro de atividade semelhante"></iframe>
+        <p id="atividade-semelhante-status" role="status" aria-live="polite"></p>
+        <div id="atividade-semelhante-formulario"></div>
     </dialog>
     <input type="hidden" id="json" value='{{ json_tempo_areas | safe }}'>
     {% endblock %}
 
 {% block scripts %}
-    <script src="{% static 'atividades/js/atividade-semelhante.js' %}"></script>
+    <script src="{% static 'ckeditor/ckeditor-init.js' %}" id="ckeditor-init-script" data-ckeditor-basepath="{% static 'ckeditor/ckeditor/' %}" defer></script>
+    <script src="{% static 'ckeditor/ckeditor/ckeditor.js' %}" defer></script>
+    <script src="{% static 'atividades/js/atividade-semelhante.js' %}" type="module"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
     <script src="{% static 'atividades/js/chartjs-graphic.js' %}"></script>
 {% endblock %}

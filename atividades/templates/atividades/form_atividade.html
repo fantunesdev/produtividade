@@ -1,11 +1,11 @@
-{% extends template_base|default:"index.html" %}
+{% extends "index.html" %}
 {% load meus_filtros %}
 {% load static %}
 
 {% block title %} Cadastrar Atividade {% endblock title %}
 
 {% block content %}
-        {% if not atividade_semelhante and not 'cadastrar_lote' in request.path_info %}
+        {% if not 'cadastrar_lote' in request.path_info %}
         <!-- INÍCIO CRONÔMETRO -->
         <div class="box box-primary box-450px" id="cronometro">
             <div class="box-header">
@@ -28,7 +28,7 @@
         <!-- INÍCIO FORMULÁRIO DE ATIVIDADES -->
         <div class="box box-primary center-div" id="formulario">
             <div class="box-header">
-                <h3 class="box-title">{% if atividade_semelhante %}Adicionar atividade semelhante{% else %}Cadastro de Atividade{% endif %}</h3>
+                <h3 class="box-title">Cadastro de Atividade</h3>
             </div>
             <form method="post">
                 <div class="box-body">
@@ -111,11 +111,7 @@
                 <div class="box-footer">
                     <div>
                         <input class="btn btn-primary" type="submit" name="Cadastrar">
-                        {% if atividade_semelhante %}
-                        <button type="button" class="btn btn-info" id="cancelar-semelhante">Cancelar</button>
-                        {% else %}
                         <a href="{{request.META.HTTP_REFERER}}"><input type="button" value="Voltar" class="btn btn-info"></a>
-                        {% endif %}
                         {% if 'editar' in request.path %}
                         <a href="{% url 'remover_atividade' atividade_antiga.id %}"><input type="button" value="Excluir" class="btn btn-danger"></a>
                         {% endif %}
@@ -127,9 +123,7 @@
 {% endblock %}
 
 {% block scripts %}
-    {% if not atividade_semelhante %}
     <script src="{% static 'atividades/js/cronometro.js' %}"></script>
-    {% endif %}
     <script src="{% static 'atividades/js/classes.js' %}" type="module"></script>
 {% endblock %}
 
