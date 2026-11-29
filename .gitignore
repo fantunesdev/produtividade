@@ -1,4 +1,6 @@
 my_conf.py
+.env.*
+!.env.example
 */migrations/*
 /static/
 /atividades/static
