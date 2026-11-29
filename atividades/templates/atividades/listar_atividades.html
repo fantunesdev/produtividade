@@ -106,6 +106,9 @@
                     <td>
                         <a href="{% url 'detalhar_atividade' i.id %}"><i class="fa-solid fa-file-lines action-icon"></i></a>
                         <a href="{% url 'editar_atividade' i.id %}"><i class="fa-solid fa-pen-to-square action-icon"></i></a>
+                        <button type="button" class="atividade-semelhante-button" data-url="{% url 'cadastrar_atividade_semelhante' i.id %}" title="Adicionar atividade semelhante" aria-label="Adicionar atividade semelhante">
+                            <i class="fa-solid fa-copy action-icon" aria-hidden="true"></i>
+                        </button>
                     </td>
                 {% endif %}
                 </tr>
@@ -119,10 +122,17 @@
 
     </div>
 
+    <dialog id="atividade-semelhante-modal" aria-label="Adicionar atividade semelhante">
+        <div class="atividade-semelhante-toolbar">
+            <button type="button" class="btn" id="fechar-semelhante" aria-label="Fechar modal">Fechar</button>
+        </div>
+        <iframe id="atividade-semelhante-frame" title="Cadastro de atividade semelhante"></iframe>
+    </dialog>
     <input type="hidden" id="json" value='{{ json_tempo_areas | safe }}'>
     {% endblock %}
 
 {% block scripts %}
+    <script src="{% static 'atividades/js/atividade-semelhante.js' %}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
     <script src="{% static 'atividades/js/chartjs-graphic.js' %}"></script>
 {% endblock %}

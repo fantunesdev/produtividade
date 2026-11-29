@@ -2,7 +2,7 @@ import json
 
 from datetime import date, timedelta
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 
 from atividades.encoder import Encoder
@@ -56,6 +56,31 @@ def cadastrar_atividade(request):
         atividade_service.cadastar_inicio()
     template_tags['form_atividade'] = form_atividade
     return render(request, 'atividades/form_atividade.html', template_tags)
+
+
+@login_required
+def cadastrar_atividade_semelhante(request, id):
+    original = get_object_or_404(atividade_service.listar_atividades(request.user), pk=id)
+    initial = {
+        campo: getattr(original, campo)
+        for campo in ('data', 'area', 'subarea', 'plataforma', 'pessoa',
+                      'descricao', 'detalhamento')
+    }
+    form = AtividadeForm(request.POST if request.method == 'POST' else None, initial=initial)
+    form.fields['data'].widget.attrs.pop('value', None)
+    for campo in ('area', 'subarea', 'plataforma', 'pessoa'):
+        form.fields[campo].queryset = form.fields[campo].queryset.filter(usuario=request.user)
+    if request.method == 'POST' and form.is_valid():
+        atividade = form.save(commit=False)
+        atividade.usuario = request.user
+        atividade.inicio = atividade.fim = timezone.now()
+        atividade.save()
+        return render(request, 'atividades/atividade_semelhante_salva.html')
+    return render(request, 'atividades/form_atividade.html', {
+        'form_atividade': form,
+        'atividade_semelhante': True,
+        'template_base': 'atividades/base_modal.html',
+    })
 
 
 @login_required

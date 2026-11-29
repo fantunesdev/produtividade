@@ -688,3 +688,48 @@ a {
 
 
 /* FIM ELEMENTOS */
+
+.atividade-semelhante-button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+}
+
+.atividade-semelhante-button:hover {
+    color: #fff;
+}
+
+#atividade-semelhante-modal {
+    width: min(920px, 95vw);
+    height: 90vh;
+    max-height: 95vh;
+    padding: 0;
+    border: 1px solid #454545;
+    border-top: 3px solid darkred;
+    border-radius: 4px;
+    background: #191919;
+    color: #ccc;
+}
+
+#atividade-semelhante-modal::backdrop {
+    background: rgba(0, 0, 0, .75);
+}
+
+.atividade-semelhante-toolbar {
+    height: 55px;
+    padding: 8px;
+    text-align: right;
+}
+
+#atividade-semelhante-frame {
+    width: 100%;
+    height: calc(100% - 55px);
+    border: 0;
+}
+
+body.atividade-semelhante-content {
+    display: block;
+    padding: 0 10px;
+}
