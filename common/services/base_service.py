@@ -1,17 +1,20 @@
-from django.core.exceptions import FieldDoesNotExist
+from django.core.exceptions import FieldDoesNotExist, ImproperlyConfigured
 from django.db import transaction
+from django.db.models import Q
 from django.forms.models import model_to_dict
 
 
 class BaseService:
     """Common CRUD operations for model-backed services.
 
-    Subclasses must set ``model``. Models owned by a user are scoped through
-    ``user_field``; set it to ``None`` for models that are shared globally.
+    Subclasses must set ``model``. ``user_field`` scopes records to their owner;
+    ``members_field`` optionally grants access to related users as well. Set
+    ``user_field`` to ``None`` for models scoped through another object.
     """
 
     model = None
     user_field = "user"
+    members_field = None
 
     @classmethod
     def _require_model(cls):
@@ -31,13 +34,30 @@ class BaseService:
 
     @classmethod
     def get_queryset(cls, user=None):
-        """Return the model queryset, scoped to the owner when applicable."""
+        """Return records owned by or shared with the user when configured."""
         cls._require_model()
         queryset = cls.model._default_manager.all()
-        if cls._has_user_field():
-            if user is None or not getattr(user, "is_authenticated", True):
+        if user is None or not getattr(user, "is_authenticated", True):
+            if cls._has_user_field() or cls.members_field:
                 return queryset.none()
-            queryset = queryset.filter(**{cls.user_field: user})
+            return queryset
+
+        access_filter = Q()
+        has_access_filter = False
+        if cls._has_user_field():
+            access_filter |= Q(**{cls.user_field: user})
+            has_access_filter = True
+        if cls.members_field:
+            try:
+                cls.model._meta.get_field(cls.members_field)
+            except FieldDoesNotExist as error:
+                raise ImproperlyConfigured(
+                    f"{cls.__name__}.members_field must name a model field."
+                ) from error
+            access_filter |= Q(**{f"{cls.members_field}__in": [user]})
+            has_access_filter = True
+        if has_access_filter:
+            queryset = queryset.filter(access_filter).distinct()
         return queryset
 
     @classmethod

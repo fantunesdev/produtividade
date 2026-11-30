@@ -1,0 +1,23 @@
+{% extends "index.html" %}
+{% block title %}Quadros{% endblock %}
+{% block content %}
+<section class="boards-page">
+    <div class="boards-heading">
+        <div><h1>Quadros</h1><p>Organize seus projetos e acompanhe o trabalho em equipe.</p></div>
+        <a class="btn btn-primary" href="{% url 'board_create' %}">Criar quadro</a>
+    </div>
+    {% if object_list %}
+    <div class="board-grid">
+        {% for board in object_list %}
+        <a class="board-tile" href="{% url 'board_detail' board.pk %}">
+            <strong>{{ board.name }}</strong>
+            <span>{{ board.description|default:"Sem descrição"|truncatechars:100 }}</span>
+            <small>Proprietário: {{ board.user.username }} · {{ board.members.count }} membro{{ board.members.count|pluralize }}</small>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="boards-empty"><h2>Nenhum quadro ainda</h2><p>Crie um quadro para começar a organizar suas tarefas.</p><a class="btn btn-primary" href="{% url 'board_create' %}">Criar primeiro quadro</a></div>
+    {% endif %}
+</section>
+{% endblock %}

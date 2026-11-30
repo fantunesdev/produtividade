@@ -1,0 +1,11 @@
+{% extends "index.html" %}
+{% block title %}Editar cartão{% endblock %}
+{% block content %}
+<div class="box box-primary board-form-box">
+    <div class="box-header"><h1 class="box-title">Editar cartão</h1></div>
+    <form method="post">{% csrf_token %}
+        <div class="box-body">{% for field in form %}<div class="form-group">{{ field.errors }}<label for="{{ field.id_for_label }}">{{ field.label }}:</label>{{ field }}</div>{% endfor %}</div>
+        <div class="box-footer"><button class="btn btn-primary" type="submit">Salvar</button> <a class="btn" href="{% url 'board_detail' card.board_list.board_id %}">Voltar ao quadro</a></div>
+    </form>
+</div>
+{% endblock %}

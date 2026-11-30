@@ -1,0 +1,46 @@
+{% extends "index.html" %}
+{% load static %}
+{% block title %}{{ board.name }}{% endblock %}
+{% block content %}
+<section class="board-page" data-board-id="{{ board.pk }}">
+    <div class="board-heading">
+        <div><a class="board-back" href="{% url 'board_list' %}">← Todos os quadros</a><h1>{{ board.name }}</h1>{% if board.description %}<p>{{ board.description }}</p>{% endif %}</div>
+        <div class="board-tools">
+            <span class="board-members" title="Membros">{{ board.user.username }}{% for member in board.members.all %}, {{ member.username }}{% endfor %}</span>
+            {% if is_owner %}<a class="btn" href="{% url 'board_update' board.pk %}">Editar quadro</a>{% endif %}
+        </div>
+    </div>
+    {% if messages %}<div class="board-messages">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+    <div class="board-actions">
+        {% if is_owner %}
+        <form method="post" action="{% url 'board_action' board.pk 'share' %}" class="board-share-form">{% csrf_token %}{{ share_form.username }}<button class="btn" type="submit">Compartilhar com usuário</button></form>
+        {% endif %}
+    </div>
+    <div class="board-columns" id="board-columns">
+        {% for list in lists %}
+        <section class="board-column" data-list-id="{{ list.pk }}">
+            <h2>{{ list.name }} <span>{{ list.cards.count }}</span></h2>
+            <div class="card-stack" data-list-id="{{ list.pk }}">
+                {% for card in list.cards.all %}
+                <article class="board-card" draggable="true" data-card-id="{{ card.pk }}">
+                    <div class="board-card-title">{{ card.title }}</div>
+                    {% if card.description %}<p>{{ card.description|linebreaksbr }}</p>{% endif %}
+                    {% if card.due_date %}<small>Prazo: {{ card.due_date|date:"d/m/Y" }}</small>{% endif %}
+                    <div class="card-actions"><a href="{% url 'card_update' card.pk %}">Editar</a><form method="post" action="{% url 'card_delete' card.pk %}">{% csrf_token %}<button type="submit">Excluir</button></form></div>
+                    <form class="move-card-token" hidden>{% csrf_token %}</form>
+                </article>
+                {% empty %}<p class="empty-list">Arraste um cartão para cá.</p>{% endfor %}
+            </div>
+            <form class="card-create-form" method="post" action="{% url 'card_create' list.pk %}">
+                {% csrf_token %}<input name="title" type="text" maxlength="200" placeholder="Adicionar um cartão" required><button type="submit" aria-label="Adicionar cartão">+</button>
+            </form>
+        </section>
+        {% endfor %}
+        <section class="board-column board-add-column">
+            <form method="post" action="{% url 'board_action' board.pk 'add-list' %}">{% csrf_token %}{{ list_form.name }}<button class="btn" type="submit">Adicionar lista</button></form>
+        </section>
+    </div>
+    {% if is_owner %}<form class="board-delete-form" method="post" action="{% url 'board_delete' board.pk %}" onsubmit="return confirm('Excluir este quadro e todos os seus cartões?');">{% csrf_token %}<button type="submit">Excluir quadro</button></form>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'boards/board.js' %}" defer></script>{% endblock %}

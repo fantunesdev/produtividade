@@ -1,0 +1,14 @@
+{% extends "index.html" %}
+{% block title %}{% if board %}Editar quadro{% else %}Criar quadro{% endif %}{% endblock %}
+{% block content %}
+<div class="box box-primary board-form-box">
+    <div class="box-header"><h1 class="box-title">{% if board %}Editar quadro{% else %}Criar quadro{% endif %}</h1></div>
+    <form method="post">{% csrf_token %}
+        <div class="box-body">
+            {% for field in form %}<div class="form-group">{{ field.errors }}<label for="{{ field.id_for_label }}">{{ field.label }}:</label>{{ field }}</div>{% endfor %}
+            {{ form.non_field_errors }}
+        </div>
+        <div class="box-footer"><button class="btn btn-primary" type="submit">Salvar</button> <a class="btn" href="{% if board %}{% url 'board_detail' board.pk %}{% else %}{% url 'board_list' %}{% endif %}">Cancelar</a></div>
+    </form>
+</div>
+{% endblock %}
