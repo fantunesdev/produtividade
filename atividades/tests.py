@@ -2,6 +2,7 @@ from datetime import date
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from django.utils import timezone
 from django.urls import reverse
 
 from atividades.models import Area, Atividade, Pessoa, Plataforma, SubArea
@@ -40,10 +41,11 @@ class AtividadeSemelhanteTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers['X-Frame-Options'], 'DENY')
         form = response.context['form_atividade']
-        for campo in ('data', 'area', 'subarea', 'plataforma', 'pessoa', 'descricao', 'detalhamento'):
+        for campo in ('area', 'subarea', 'plataforma', 'pessoa', 'descricao', 'detalhamento'):
             self.assertEqual(form.initial[campo], getattr(self.original, campo))
+        self.assertEqual(form.initial['data'], timezone.localdate())
         self.assertIsNone(form['tempo'].value())
-        self.assertContains(response, 'value="2024-01-15"')
+        self.assertContains(response, f'value="{timezone.localdate().isoformat()}"')
         self.assertNotContains(response, 'id="cronometro"')
         self.assertNotContains(response, '<iframe')
         self.assertContains(response, 'id="form-atividade-semelhante"')
