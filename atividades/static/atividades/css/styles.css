@@ -424,6 +424,32 @@ td a:hover {
     box-shadow: border-box;
 }
 
+.summary-box .box-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.summary-box-toggle {
+    margin: 0 10px;
+    padding: 6px 10px;
+    color: #ddd;
+    background: transparent;
+    border: 1px solid #444;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.summary-box-toggle:hover,
+.summary-box-toggle:focus-visible {
+    color: #fff;
+    border-color: #888;
+}
+
+.summary-box .box-body[hidden] {
+    display: none;
+}
+
 .box-title {
     font-family: Ubuntu;
     text-align: left;

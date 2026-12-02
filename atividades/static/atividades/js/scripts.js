@@ -172,6 +172,21 @@ function hasToggled(classList) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll('.summary-box-toggle').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const body = document.getElementById(button.getAttribute('aria-controls'));
+            const expanded = button.getAttribute('aria-expanded') === 'true';
+
+            body.hidden = expanded;
+            button.setAttribute('aria-expanded', String(!expanded));
+            button.setAttribute(
+                'aria-label',
+                `${expanded ? 'Expandir' : 'Minimizar'} ${button.closest('.summary-box').querySelector('.box-title').textContent.trim()}`
+            );
+            button.innerHTML = `<i class="fa-solid ${expanded ? 'fa-plus' : 'fa-minus'}" aria-hidden="true"></i>`;
+        });
+    });
+
     var checkboxes = document.querySelectorAll('input[name="dias_da_semana"]');
     
     checkboxes.forEach(function (checkbox) {

@@ -32,11 +32,14 @@
             <!-- FIM BARRA DE NAVEGACAO MÊS/SEMANA/ANO -->
 
             <!-- INÍCIO TABELA TEMPO -->
-            <div class="box box-primary center-div" id="tempo-area">
+            <div class="box box-primary center-div summary-box" id="tempo-area">
                 <div class="box-header with-border">
                     <h3 class="box-title">Tempo Total por Área {{ tempo_areas.nome }}</h3>
+                    <button type="button" class="summary-box-toggle" aria-expanded="true" aria-controls="tempo-area-body" aria-label="Minimizar Tempo Total por Área">
+                        <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
                 </div>
-                <div class="box-body">
+                <div class="box-body" id="tempo-area-body">
                     <table class="table">
                         <thead>
                             <tr>
@@ -63,11 +66,14 @@
             <!-- FIM TABELA TEMPO -->
 
             <!-- INÍCIO GRÁFICO -->
-            <div class="box box-primary center-div" id="graphic">
+            <div class="box box-primary center-div summary-box" id="graphic">
                 <div class="box-header">
                     <h3 class="box-title">Gráfico de Atividades</h3>
+                    <button type="button" class="summary-box-toggle" aria-expanded="true" aria-controls="graphic-body" aria-label="Minimizar Gráfico de Atividades">
+                        <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
                 </div>
-                <div class="box-body">
+                <div class="box-body" id="graphic-body">
                     <!-- Start Canvas -> Desenhar elementos gráficos usando JS -->
                     <canvas class="line-chart"></canvas>
                 </div>
