@@ -64,9 +64,10 @@ def cadastrar_atividade_semelhante(request, id):
     original = get_object_or_404(atividade_service.listar_atividades(request.user), pk=id)
     initial = {
         campo: getattr(original, campo)
-        for campo in ('data', 'area', 'subarea', 'plataforma', 'pessoa',
+        for campo in ('area', 'subarea', 'plataforma', 'pessoa',
                       'descricao', 'detalhamento')
     }
+    initial['data'] = timezone.localdate()
     form = AtividadeForm(request.POST if request.method == 'POST' else None, initial=initial)
     form.fields['data'].widget.attrs.pop('value', None)
     for campo in ('area', 'subarea', 'plataforma', 'pessoa'):
