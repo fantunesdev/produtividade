@@ -1,0 +1,51 @@
+name: Acionar CI/CD do MyProd
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: myprod-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Disparar workflow do docker_myprod
+        env:
+          GH_TOKEN: ${{ secrets.MYPROD_DISPATCH_TOKEN }}
+          GH_API: ${{ github.api_url }}
+          APP_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          token = os.environ['GH_TOKEN']
+          if not token:
+              raise SystemExit('Configure o secret MYPROD_DISPATCH_TOKEN.')
+          request = urllib.request.Request(
+              f"{os.environ['GH_API']}/repos/fantunesdev/docker_myprod/dispatches",
+              data=json.dumps({
+                  'event_type': 'produtividade-release',
+                  'client_payload': {'ref': os.environ['APP_SHA']},
+              }).encode(),
+              headers={
+                  'Accept': 'application/vnd.github+json',
+                  'Authorization': f"Bearer {token}",
+                  'X-GitHub-Api-Version': '2022-11-28',
+                  'Content-Type': 'application/json',
+              },
+              method='POST',
+          )
+          with urllib.request.urlopen(request, timeout=20) as response:
+              if response.status != 204:
+                  raise SystemExit(f'Dispatch falhou: HTTP {response.status}')
+          print(f"CI/CD do docker_myprod acionado para {os.environ['APP_SHA']}.")
+          PY
