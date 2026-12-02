@@ -1,10 +1,23 @@
 from django.contrib import admin
 
-from .models import Board, BoardList, Card
+from .models import (
+    Board, BoardList, Card, CardActivity, CardAttachment, CardChecklist, CardLabel,
+    CardChecklistItem, CardComment,
+)
 
 
 class BoardListInline(admin.TabularInline):
     model = BoardList
+    extra = 0
+
+
+class CardChecklistItemInline(admin.TabularInline):
+    model = CardChecklistItem
+    extra = 0
+
+
+class CardChecklistInline(admin.TabularInline):
+    model = CardChecklist
     extra = 0
 
 
@@ -20,3 +33,33 @@ class BoardAdmin(admin.ModelAdmin):
 class CardAdmin(admin.ModelAdmin):
     list_display = ('title', 'board_list', 'user', 'due_date')
     search_fields = ('title', 'description')
+    inlines = [CardChecklistInline]
+    filter_horizontal = ('labels',)
+
+
+@admin.register(CardLabel)
+class CardLabelAdmin(admin.ModelAdmin):
+    list_display = ('name', 'color', 'board')
+    list_filter = ('board', 'color')
+    search_fields = ('name',)
+
+
+@admin.register(CardChecklist)
+class CardChecklistAdmin(admin.ModelAdmin):
+    list_display = ('title', 'card', 'position')
+    inlines = [CardChecklistItemInline]
+
+
+@admin.register(CardComment)
+class CardCommentAdmin(admin.ModelAdmin):
+    list_display = ('card', 'user', 'created_at')
+
+
+@admin.register(CardAttachment)
+class CardAttachmentAdmin(admin.ModelAdmin):
+    list_display = ('original_name', 'card', 'user', 'uploaded_at')
+
+
+@admin.register(CardActivity)
+class CardActivityAdmin(admin.ModelAdmin):
+    list_display = ('card', 'user', 'activity_type', 'created_at')

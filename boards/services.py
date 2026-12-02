@@ -1,7 +1,7 @@
 from django.db.models import Max
 
 from common.services import BaseService
-from .models import Board, BoardList, Card
+from .models import Board, BoardList, Card, CardActivity, CardChecklist, CardChecklistItem
 
 
 class BoardService(BaseService):
@@ -56,3 +56,33 @@ class CardService(BaseService):
             user=user,
             position=position,
         )
+
+
+def record_card_activity(card, user, activity_type, details='', from_list=None, to_list=None):
+    return CardActivity.objects.create(
+        card=card,
+        user=user,
+        activity_type=activity_type,
+        details=details,
+        from_list=from_list,
+        to_list=to_list,
+    )
+
+
+def create_checklist(card, title):
+    current = card.checklists.aggregate(max_position=Max('position'))['max_position']
+    return CardChecklist.objects.create(
+        card=card,
+        title=title,
+        position=(current if current is not None else -1) + 1,
+    )
+
+
+def create_checklist_item(checklist, text, due_date=None):
+    current = checklist.items.aggregate(max_position=Max('position'))['max_position']
+    return CardChecklistItem.objects.create(
+        checklist=checklist,
+        text=text,
+        due_date=due_date,
+        position=(current if current is not None else -1) + 1,
+    )

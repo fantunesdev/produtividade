@@ -1,0 +1,194 @@
+{% extends "index.html" %}
+{% load static %}
+{% load board_formatting %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}">{% endblock %}
+{% block title %}{{ card.title }}{% endblock %}
+{% block content %}
+<section class="card-detail" data-card-id="{{ card.pk }}">
+    {% if messages %}<div class="board-messages">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+    <div class="card-detail-layout">
+        <div class="card-main">
+            <div class="card-list-label">{{ card.board_list.name }}</div>
+            <div class="card-inline-field card-title-field">
+                <h1><button type="button" class="card-inline-display" data-inline-edit="title">{{ card.title }}</button></h1>
+                <form method="post" action="{% url 'card_content_update' card.pk 'title' %}" class="card-inline-form is-hidden">{% csrf_token %}
+                    {{ title_form.title }}
+                    <button class="btn btn-primary" type="submit">Salvar</button>
+                    <button class="text-button" type="button" data-inline-cancel>Cancelar</button>
+                </form>
+            </div>
+            <nav class="card-toolbar" aria-label="Ações do cartão">
+                <details class="card-action-popover" data-due-editor>
+                    <summary><i class="fa-regular fa-clock"></i> <span>Data</span></summary>
+                    <form method="post" action="{% url 'card_due_date' card.pk %}">{% csrf_token %}
+                        <label for="id_due_date">Data de entrega</label><input class="form-control" id="id_due_date" type="date" name="due_date" value="{{ card.due_date|date:'Y-m-d' }}">
+                        <button class="btn btn-primary" type="submit">Salvar data</button>
+                        {% if card.due_date %}<button class="btn btn-danger" type="submit" name="remove" value="1">Excluir data de entrega</button>{% endif %}
+                    </form>
+                </details>
+                <details class="card-action-popover">
+                    <summary><i class="fa-regular fa-square-check"></i> <span>Checklist</span></summary>
+                    <form method="post" action="{% url 'checklist_create' card.pk %}">{% csrf_token %}
+                        <label for="id_title">Nome da checklist</label>{{ checklist_form.title }}
+                        <button class="btn btn-primary" type="submit">Adicionar checklist</button>
+                    </form>
+                </details>
+                <details class="card-action-popover">
+                    <summary><i class="fa-solid fa-paperclip"></i> <span>Anexo</span></summary>
+                    <form method="post" enctype="multipart/form-data" action="{% url 'card_attachment_upload' card.pk %}">{% csrf_token %}
+                        {{ attachment_form.file }}<small>Até 25 MB por arquivo.</small>
+                        <button class="btn btn-primary" type="submit">Anexar arquivo</button>
+                    </form>
+                </details>
+            </nav>
+
+            <section class="card-labels-section">
+                <h2>Etiquetas</h2>
+                <div class="card-labels-row">
+                    {% for label in card.labels.all %}
+                    <span class="card-label-chip" style="background-color: {{ label.color }}">{{ label.name }}</span>
+                    {% endfor %}
+                    <details class="label-manager">
+                        <summary aria-label="Adicionar ou editar etiquetas">+</summary>
+                        <div class="label-popover">
+                            <div class="label-popover-header"><strong>Etiquetas</strong></div>
+                            <input type="search" class="label-search" placeholder="Buscar etiquetas..." aria-label="Buscar etiquetas">
+                            <div class="label-options">
+                                {% for label in labels %}
+                                <article class="label-option" data-label-name="{{ label.name|lower }}">
+                                    <form method="post" action="{% url 'card_label_toggle' card.pk %}">{% csrf_token %}<input type="hidden" name="label_id" value="{{ label.pk }}"><button class="label-choice{% if label.pk in selected_label_ids %} is-selected{% endif %}" type="submit"><span class="label-choice-check">{% if label.pk in selected_label_ids %}✓{% endif %}</span><span class="label-choice-color" style="background-color: {{ label.color }}">{{ label.name|default:" " }}</span></button></form>
+                                    <button type="button" class="label-edit-toggle" aria-label="Editar etiqueta">✎</button>
+                                    <form method="post" action="{% url 'card_label_update' card.pk label.pk %}" class="label-edit-form is-hidden">{% csrf_token %}
+                                        <label>Nome <input class="form-control" name="name" maxlength="80" value="{{ label.name }}"></label>
+                                        <input type="hidden" name="color" value="{{ label.color }}">
+                                        <div class="label-color-palette">{% for color, color_name in label_colors %}<button type="button" class="label-color-swatch{% if label.color == color %} is-active{% endif %}" data-label-color="{{ color }}" style="--swatch-color: {{ color }}" aria-label="{{ color_name }}"></button>{% endfor %}</div>
+                                        <label class="label-custom-color-row">Escolher outra cor <input type="color" class="label-custom-color" value="{{ label.color }}"></label>
+                                        <button class="btn btn-primary" type="submit">Salvar</button>
+                                    </form>
+                                    <form method="post" action="{% url 'card_label_delete' card.pk label.pk %}" class="label-delete-form">{% csrf_token %}<button class="text-button" type="submit" aria-label="Excluir etiqueta">Excluir</button></form>
+                                </article>
+                                {% empty %}<p class="card-muted">Este quadro ainda não tem etiquetas.</p>{% endfor %}
+                            </div>
+                            <button type="button" class="btn label-create-toggle">Criar uma nova etiqueta</button>
+                            <form method="post" action="{% url 'card_label_create' card.pk %}" class="label-create-form is-hidden">{% csrf_token %}
+                                <label>Nome <input class="form-control" name="name" maxlength="80" placeholder="Opcional"></label>
+                                <input type="hidden" name="color" value="#61BD4F">
+                                <div class="label-color-palette">{% for color, color_name in label_colors %}<button type="button" class="label-color-swatch{% if color == '#61BD4F' %} is-active{% endif %}" data-label-color="{{ color }}" style="--swatch-color: {{ color }}" aria-label="{{ color_name }}"></button>{% endfor %}</div>
+                                <label class="label-custom-color-row">Escolher outra cor <input type="color" class="label-custom-color" value="#61BD4F"></label>
+                                <button class="btn btn-primary" type="submit">Criar e adicionar</button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            {% if card.due_date %}<button type="button" class="card-due-badge" data-open-due-editor>Data de entrega: {{ card.due_date|date:"d/m/Y" }} <i class="fa-regular fa-pen-to-square"></i></button>{% endif %}
+
+            <section class="card-description-section">
+                <h2>Descrição</h2>
+                <div class="card-inline-field">
+                    <div role="button" tabindex="0" class="card-inline-display card-description{% if not card.description %} card-muted{% endif %}" data-inline-edit="description">{% if card.description %}{{ card.description|board_inline_text }}{% else %}Adicionar uma descrição...{% endif %}</div>
+                    <form method="post" action="{% url 'card_content_update' card.pk 'description' %}" class="card-inline-form is-hidden">{% csrf_token %}
+                        <div class="board-text-editor" data-text-editor>
+                            <div class="board-format-toolbar" role="toolbar" aria-label="Formatação da descrição">
+                                <button type="button" data-format="bold" title="Negrito" aria-label="Negrito"><strong>B</strong></button>
+                                <button type="button" data-format="italic" title="Itálico" aria-label="Itálico"><em>I</em></button>
+                                <button type="button" data-format="strike" title="Tachado" aria-label="Tachado"><s>S</s></button>
+                                <button type="button" data-format="bullet" title="Lista com marcadores" aria-label="Lista com marcadores">• Lista</button>
+                                <button type="button" data-format="number" title="Lista numerada" aria-label="Lista numerada">1. Lista</button>
+                                <button type="button" data-format="link" title="Inserir link" aria-label="Inserir link">🔗 Link</button>
+                            </div>
+                            {{ description_form.description }}
+                        </div>
+                        <button class="btn btn-primary" type="submit">Salvar</button>
+                        <button class="text-button" type="button" data-inline-cancel>Cancelar</button>
+                    </form>
+                </div>
+            </section>
+
+            {% if attachments %}
+            <section class="card-attachments">
+                <h2>Anexos</h2>
+                {% for attachment in attachments %}
+                <div class="card-attachment">
+                    <a href="{% url 'card_attachment_download' card.pk attachment.pk %}">{{ attachment.original_name }}</a>
+                    <small>Adicionado por {{ attachment.user.username|default:"usuário removido" }} em {{ attachment.uploaded_at|date:"d/m/Y H:i" }}</small>
+                    {% if board.user_id == request.user.pk or attachment.user_id == request.user.pk %}<form method="post" action="{% url 'card_attachment_delete' card.pk attachment.pk %}">{% csrf_token %}<button type="submit">Excluir</button></form>{% endif %}
+                </div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+            <section class="card-checklists" id="card-checklists" data-move-template="{% url 'checklist_item_move' card.pk 0 %}">
+                {% for checklist in checklists %}
+                <article class="card-checklist" data-checklist-id="{{ checklist.pk }}">
+                    <div class="checklist-header">
+                        <button type="button" class="checklist-title-button" aria-label="Editar título da checklist"><i class="fa-regular fa-square-check"></i> <strong>{{ checklist.title }}</strong></button>
+                        <form method="post" action="{% url 'checklist_delete' card.pk checklist.pk %}" onsubmit="return confirm('Excluir esta checklist e seus itens?');">{% csrf_token %}<button class="text-button" type="submit">Excluir</button></form>
+                    </div>
+                    <form class="checklist-title-form is-hidden" method="post" action="{% url 'checklist_update' card.pk checklist.pk %}">{% csrf_token %}<input class="form-control" name="title" value="{{ checklist.title }}" maxlength="120" required><button class="btn btn-primary" type="submit">Salvar</button><button class="text-button checklist-cancel-edit" type="button">Cancelar</button></form>
+                    <div class="checklist-progress"><span>{{ checklist.completed_count }}% concluído</span><div><i style="width: {{ checklist.completed_percent }}%"></i></div></div>
+                    <ul class="checklist-items" data-checklist-id="{{ checklist.pk }}">
+                        {% for item in checklist.items.all %}
+                        <li class="checklist-item{% if item.is_completed %} is-completed{% endif %}" draggable="true" data-item-id="{{ item.pk }}">
+                            <form method="post" action="{% url 'checklist_item_toggle' card.pk item.pk %}">{% csrf_token %}<button type="submit" class="checklist-toggle" aria-label="{% if item.is_completed %}Reabrir{% else %}Concluir{% endif %} item">{% if item.is_completed %}✓{% endif %}</button></form>
+                            <div class="checklist-item-content">
+                                <button class="checklist-item-text" type="button">{{ item.text }}</button>
+                                {% if item.due_date %}<small class="checklist-item-date">Prazo: {{ item.due_date|date:"d/m/Y" }}</small>{% endif %}
+                                <form class="checklist-item-editor is-hidden" method="post" action="{% url 'checklist_item_update' card.pk item.pk %}">{% csrf_token %}
+                                    <input class="form-control" name="text" value="{{ item.text }}" maxlength="500" required>
+                                    <label>Prazo <input class="form-control" type="date" name="due_date" value="{{ item.due_date|date:'Y-m-d' }}"></label>
+                                    <button class="btn btn-primary" type="submit">Salvar</button><button class="text-button checklist-cancel-edit" type="button">Cancelar</button>
+                                </form>
+                            </div>
+                            <form method="post" action="{% url 'checklist_item_delete' card.pk item.pk %}">{% csrf_token %}<button type="submit" class="text-button" aria-label="Excluir item">×</button></form>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <form class="checklist-add-item" method="post" action="{% url 'checklist_item_create' card.pk checklist.pk %}">{% csrf_token %}<input class="form-control" name="text" maxlength="500" placeholder="Adicionar um item" required><button class="btn" type="submit">Adicionar item</button></form>
+                </article>
+                {% endfor %}
+            </section>
+        </div>
+
+        <section class="card-activity-panel">
+            <h2>Comentários e atividade</h2>
+            <div class="card-feed-controls" role="group" aria-label="Exibição de comentários e histórico">
+                <button type="button" data-feed-view="comments" aria-pressed="true">Comentários</button>
+                <button type="button" data-feed-view="history" aria-pressed="false">Histórico</button>
+                <button type="button" data-feed-view="both" aria-pressed="false">Ambos</button>
+            </div>
+            <form method="post" action="{% url 'card_comment_create' card.pk %}" class="card-comment-form" data-feed-kind="comments">{% csrf_token %}
+                <div class="board-text-editor" data-text-editor>
+                    <div class="board-format-toolbar" role="toolbar" aria-label="Formatação do comentário">
+                        <button type="button" data-format="bold" title="Negrito" aria-label="Negrito"><strong>B</strong></button>
+                        <button type="button" data-format="italic" title="Itálico" aria-label="Itálico"><em>I</em></button>
+                        <button type="button" data-format="strike" title="Tachado" aria-label="Tachado"><s>S</s></button>
+                        <button type="button" data-format="bullet" title="Lista com marcadores" aria-label="Lista com marcadores">• Lista</button>
+                        <button type="button" data-format="number" title="Lista numerada" aria-label="Lista numerada">1. Lista</button>
+                        <button type="button" data-format="link" title="Inserir link" aria-label="Inserir link">🔗 Link</button>
+                    </div>
+                    {{ comment_form.text }}
+                </div>
+                <button class="btn btn-primary" type="submit">Comentar</button>
+            </form>
+            <div class="card-feed">
+                {% for entry in feed %}
+                {% if entry.kind == 'comment' %}
+                <article class="card-feed-entry card-feed-comment" data-feed-kind="comments"><span class="feed-avatar"><img src="{% static 'atividades/img/profile.jpg' %}" alt="Foto de {{ entry.entry.user.username }}"></span><div><strong>{{ entry.entry.user.username }}</strong><div class="card-feed-rich-text">{{ entry.entry.text|board_rich_text }}</div><time>{{ entry.created_at|date:"d/m/Y H:i" }}</time>
+                    {% if entry.entry.user_id == request.user.pk or board.user_id == request.user.pk %}<div class="card-comment-actions">{% if entry.entry.user_id == request.user.pk %}<button type="button" class="text-button" data-comment-edit>Editar</button>{% endif %}
+                    <form method="post" action="{% url 'card_comment_delete' card.pk entry.entry.pk %}" onsubmit="return confirm('Excluir este comentário?');">{% csrf_token %}<button type="submit" class="text-button">Excluir</button></form></div>
+                    <form method="post" action="{% url 'card_comment_update' card.pk entry.entry.pk %}" class="comment-edit-form is-hidden">{% csrf_token %}<div class="board-text-editor" data-text-editor><div class="board-format-toolbar" role="toolbar" aria-label="Formatação do comentário"><button type="button" data-format="bold" title="Negrito" aria-label="Negrito"><strong>B</strong></button><button type="button" data-format="italic" title="Itálico" aria-label="Itálico"><em>I</em></button><button type="button" data-format="strike" title="Tachado" aria-label="Tachado"><s>S</s></button><button type="button" data-format="bullet" title="Lista com marcadores" aria-label="Lista com marcadores">• Lista</button><button type="button" data-format="number" title="Lista numerada" aria-label="Lista numerada">1. Lista</button><button type="button" data-format="link" title="Inserir link" aria-label="Inserir link">🔗 Link</button></div><textarea class="form-control" name="text" rows="3" maxlength="5000" required>{{ entry.entry.text }}</textarea></div><button class="btn btn-primary" type="submit">Salvar</button><button class="text-button" type="button" data-comment-cancel>Cancelar</button></form>{% endif %}
+                </div></article>
+                {% else %}
+                <article class="card-feed-entry" data-feed-kind="history" hidden><span class="feed-avatar">{% if entry.entry.user %}<img src="{% static 'atividades/img/profile.jpg' %}" alt="Foto de {{ entry.entry.user.username }}">{% else %}?{% endif %}</span><div><strong>{{ entry.entry.user.username|default:"Usuário removido" }}</strong> {{ entry.entry.get_activity_type_display }}{% if entry.entry.details and entry.entry.activity_type != 'commented' %}<span> {{ entry.entry.details }}</span>{% endif %}<time>{{ entry.created_at|date:"d/m/Y H:i" }}</time></div></article>
+                {% endif %}
+                {% endfor %}
+                {% if not comments %}<p class="card-muted card-feed-empty" data-feed-kind="comments">Nenhum comentário.</p>{% endif %}
+                {% if not history %}<p class="card-muted card-feed-empty" data-feed-kind="history" hidden>Nenhum histórico registrado.</p>{% endif %}
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'boards/label-color.js' %}" defer></script><script src="{% static 'boards/card-detail.js' %}" defer></script>{% endblock %}

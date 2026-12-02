@@ -1,4 +1,6 @@
 {% extends "index.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}">{% endblock %}
 {% block title %}{% if board %}Editar quadro{% else %}Criar quadro{% endif %}{% endblock %}
 {% block content %}
 <div class="box box-primary board-form-box">

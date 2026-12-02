@@ -17,6 +17,7 @@
 
         <!-- ESTILIZAÇÃO LOCAL -->
         <link rel="stylesheet" href="{% static 'atividades/css/styles.css' %}">
+        {% block extra_css %}{% endblock %}
         <link rel="icon" href="{% static 'atividades/img/favicon.png' %}">
 
         <title>Produtividade | {% block title %}  {% endblock %}</title>

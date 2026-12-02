@@ -1,4 +1,6 @@
 {% extends "index.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}">{% endblock %}
 {% block title %}Quadros{% endblock %}
 {% block content %}
 <section class="boards-page">
