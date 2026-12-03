@@ -1,0 +1,14 @@
+<section class="box box-primary tt-modal-card">
+    <div class="box-header with-border"><h3 class="box-title">{{ card_title }}</h3></div>
+    <div class="box-body">
+        <form method="post" action="{{ form_action }}" class="tt-form tt-modal-form" data-modal-form>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="tt-errors">{{ form.non_field_errors }}</div>{% endif %}
+            {% include 'timetrack/components/form_fields.html' with show_quick_label_button=show_quick_label_button %}
+            <div class="tt-form-actions">
+                <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+                {% if delete_url %}<button class="btn btn-danger" type="button" data-session-delete-url="{{ delete_url }}">Excluir sessão</button>{% endif %}
+            </div>
+        </form>
+    </div>
+</section>

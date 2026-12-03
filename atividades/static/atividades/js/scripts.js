@@ -183,7 +183,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 'aria-label',
                 `${expanded ? 'Expandir' : 'Minimizar'} ${button.closest('.summary-box').querySelector('.box-title').textContent.trim()}`
             );
-            button.innerHTML = `<i class="fa-solid ${expanded ? 'fa-plus' : 'fa-minus'}" aria-hidden="true"></i>`;
+            const isTimeTrack = Boolean(button.closest('.tt-page'));
+            const icon = isTimeTrack
+                ? (expanded ? 'fa-caret-down' : 'fa-caret-up')
+                : (expanded ? 'fa-plus' : 'fa-minus');
+            button.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`;
         });
     });
 
@@ -201,25 +205,26 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
 
-const divDiasDaSemana = document.getElementsByClassName('dias-da-semana')[0].children;
 const selecionarTodosBtn = document.getElementById('selecionar-todos-btn');
 const diasDaSemanaCheckboxes = document.querySelectorAll('[id^="id_dias_da_semana_"]');
 let diasDaSemanaChecked = false;
 
-selecionarTodosBtn.addEventListener('click', () => {
-    for (let checkbox of diasDaSemanaCheckboxes) {
-        if (diasDaSemanaChecked) {
-            checkbox.checked = false;
-            checkbox.parentNode.classList.remove('dias-da-semana-checkbox-checked')  ;          
-            selecionarTodosBtn.innerHTML = 'Selecionar todos';
-        } else {
-            checkbox.checked = true;
-            checkbox.parentNode.classList.add('dias-da-semana-checkbox-checked');
-            selecionarTodosBtn.innerHTML = 'Desmarcar todos';
+if (selecionarTodosBtn) {
+    selecionarTodosBtn.addEventListener('click', () => {
+        for (const checkbox of diasDaSemanaCheckboxes) {
+            if (diasDaSemanaChecked) {
+                checkbox.checked = false;
+                checkbox.parentNode.classList.remove('dias-da-semana-checkbox-checked');
+                selecionarTodosBtn.innerHTML = 'Selecionar todos';
+            } else {
+                checkbox.checked = true;
+                checkbox.parentNode.classList.add('dias-da-semana-checkbox-checked');
+                selecionarTodosBtn.innerHTML = 'Desmarcar todos';
+            }
         }
-    }
-    diasDaSemanaChecked = !diasDaSemanaChecked;
-});
+        diasDaSemanaChecked = !diasDaSemanaChecked;
+    });
+}
 
 
 // OBSSOLETO

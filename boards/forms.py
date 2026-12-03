@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 
-from .models import Board, BoardList, Card, CardLabel
+from .models import Board, BoardList, Card
 
 User = get_user_model()
 
@@ -108,18 +108,14 @@ class AttachmentForm(forms.Form):
         return uploaded_file
 
 
-class CardLabelForm(forms.ModelForm):
+class CardLabelForm(forms.Form):
+    name = forms.CharField(label='Nome da etiqueta', max_length=80, required=False)
     color = forms.RegexField(
         regex=r'^#[0-9A-Fa-f]{6}$',
         error_messages={'invalid': 'Escolha uma cor válida.'},
         widget=forms.HiddenInput(),
     )
 
-    class Meta:
-        model = CardLabel
-        fields = ['name', 'color']
-        labels = {'name': 'Nome da etiqueta', 'color': 'Cor'}
-        widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 80}),
-            'color': forms.HiddenInput(),
-        }
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['name'].widget.attrs.update({'class': 'form-control', 'maxlength': 80})

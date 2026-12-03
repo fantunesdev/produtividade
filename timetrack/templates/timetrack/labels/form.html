@@ -1,0 +1,5 @@
+{% extends 'timetrack/base/form.html' %}
+
+{% block form_fields %}
+    <div class="tt-field">{{ form.name.label_tag }}{{ form.name }}{% if form.name.errors %}<div class="tt-errors">{{ form.name.errors }}</div>{% endif %}</div>
+{% endblock %}

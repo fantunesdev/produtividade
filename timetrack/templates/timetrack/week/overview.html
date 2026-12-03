@@ -1,0 +1,161 @@
+{% extends 'index.html' %}
+{% load static %}
+
+{% block title %}Tempo{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}">{% endblock %}
+
+{% block content %}
+<div class="tt-page">
+    <div class="tt-heading">
+        <div>
+            <p class="tt-eyebrow">TEMPO</p>
+            <h1>Visão semanal</h1>
+            <p>{{ week_start|date:'j \d\e F' }} – {{ week_end|date:'j \d\e F \d\e Y' }} · Semana {{ iso_week }}</p>
+        </div>
+    </div>
+
+    <nav class="tt-week-nav" aria-label="Navegar entre semanas">
+        <a href="{% url 'timetrack:week' previous_year previous_week %}" aria-label="Semana anterior" title="Semana anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+        <a href="{% url 'timetrack:week_current' %}" aria-label="Semana atual" title="Semana atual"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
+        <a href="{% url 'timetrack:week' next_year next_week %}" aria-label="Próxima semana" title="Próxima semana"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+    </nav>
+
+    {% if running_entry %}
+    <section class="tt-running" aria-live="polite">
+        <div>
+            <span class="tt-live-dot"></span><strong>Cronômetro em andamento</strong>
+            <span>{{ running_entry.description }}</span>
+            <time class="tt-running-clock" data-running-clock
+                  data-started-at="{{ running_entry.timer_started_at|date:'c' }}"
+                  data-base-seconds="{{ running_entry.duration_seconds }}">0m</time>
+        </div>
+        <div class="tt-inline-actions">
+            <form method="post" action="{% url 'timetrack:timer_action' running_entry.pk 'pausar' %}">{% csrf_token %}<button class="btn" type="submit">Pausar</button></form>
+            <form method="post" action="{% url 'timetrack:timer_action' running_entry.pk 'finalizar' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Finalizar</button></form>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if messages %}
+        {% for message in messages %}<div class="tt-message" role="status">{{ message }}</div>{% endfor %}
+    {% endif %}
+
+    <section class="tt-summary-grid" aria-label="Resumo semanal de tempo">
+        <article class="tt-panel tt-total-card">
+            <span class="tt-muted">Tempo investido</span>
+            <strong class="tt-total" data-live-total data-seconds="{{ total_seconds }}">{{ total_label }}</strong>
+            <span class="tt-muted">{{ entries|length }} {% if entries|length == 1 %}sessão{% else %}sessões{% endif %}</span>
+        </article>
+
+        <div class="box box-primary summary-box tt-summary-card">
+            <div class="box-header with-border">
+                <h3 class="box-title">Tempo por etiqueta</h3>
+                <div class="tt-card-actions">
+                    <a class="tt-icon-action tt-manage-tags" href="{% url 'timetrack:label_list' %}" aria-label="Gerenciar etiquetas" title="Gerenciar etiquetas"><i class="fa-solid fa-tags" aria-hidden="true"></i></a>
+                    <button type="button" class="summary-box-toggle" aria-expanded="true" aria-controls="label-summary-body" aria-label="Minimizar Tempo por etiqueta"><i class="fa-solid fa-caret-up" aria-hidden="true"></i></button>
+                </div>
+            </div>
+            <div class="box-body" id="label-summary-body">
+                {% if label_totals %}<div class="tt-table-wrap">
+                <table class="tt-table">
+                    <thead><tr><th>Etiqueta</th><th class="tt-number">Tempo</th></tr></thead>
+                    <tbody>
+                    {% for item in label_totals %}
+                    <tr><td><span class="tt-label">{{ item.label.name }}</span></td><td class="tt-number" data-label-total data-label-id="{{ item.label.pk }}" data-seconds="{{ item.seconds }}">{{ item.duration_label }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>{% else %}<p class="tt-empty-inline">Ainda não há tempo associado a etiquetas nesta semana.</p>{% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="box box-primary summary-box tt-data-card">
+        <div class="box-header with-border">
+            <h3 class="box-title">Horas por etiqueta</h3>
+            <button type="button" class="summary-box-toggle" aria-expanded="true" aria-controls="label-chart-body" aria-label="Minimizar Horas por etiqueta"><i class="fa-solid fa-caret-up" aria-hidden="true"></i></button>
+        </div>
+        <div class="box-body" id="label-chart-body">
+            {% if label_totals %}<p class="tt-card-description">Os totais das etiquetas podem se sobrepor.</p><div class="tt-chart"><canvas id="label-hours-chart" aria-label="Gráfico de barras das horas por etiqueta" role="img"></canvas></div>
+            {% else %}<p class="tt-empty-inline">Adicione etiquetas às sessões para visualizar o gráfico.</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="box box-primary summary-box tt-data-card">
+        <div class="box-header with-border">
+            <h3 class="box-title">Sessões</h3>
+            <div class="tt-card-actions">
+                <button class="btn btn-primary tt-add-session" type="button" data-session-modal-url="{% url 'timetrack:session_quick_create' %}" data-session-modal-title="Nova sessão"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Adicionar sessão</span></button>
+                <button type="button" class="summary-box-toggle" aria-expanded="true" aria-controls="sessions-body" aria-label="Minimizar Sessões"><i class="fa-solid fa-caret-up" aria-hidden="true"></i></button>
+            </div>
+        </div>
+        <div class="box-body" id="sessions-body">
+        {% if entries %}<div class="tt-table-wrap">
+            <table class="tt-table tt-session-table">
+                <thead><tr><th>Data</th><th>Descrição</th><th>Etiquetas</th><th>Situação</th><th class="tt-number">Tempo</th><th></th></tr></thead>
+                <tbody>
+                {% for row in entries %}
+                <tr data-label-ids="{% for label in row.entry.labels.all %}{% if not forloop.first %},{% endif %}{{ label.pk }}{% endfor %}">
+                    <td><time class="tt-session-date" datetime="{{ row.entry.occurred_on|date:'Y-m-d' }}"><span>{{ row.entry.occurred_on|date:'d/m' }}</span><small>({{ row.entry.occurred_on|date:'D'|capfirst|cut:'.' }})</small></time></td>
+                    <td class="tt-session-description"><strong>{{ row.entry.description|linebreaksbr }}</strong>{% if row.entry.notes %}<span>{{ row.entry.notes|truncatechars:120 }}</span>{% endif %}</td>
+                    <td>{% for label in row.entry.labels.all %}<span class="tt-label">{{ label.name }}</span>{% empty %}<span class="tt-muted">—</span>{% endfor %}</td>
+                    <td><span class="tt-status tt-status-{{ row.entry.status }}">{% if row.entry.status == 'running' %}Em andamento{% elif row.entry.status == 'paused' %}Pausada{% else %}Concluída{% endif %}</span></td>
+                    <td class="tt-number" {% if row.entry.status == 'running' %}data-live-entry data-started-at="{{ row.entry.timer_started_at|date:'c' }}" data-base-seconds="{{ row.entry.duration_seconds }}" data-rendered-seconds="{{ row.duration_seconds }}"{% endif %}>{{ row.duration_label }}</td>
+                    <td class="tt-row-actions">
+                        <button class="tt-icon-action" type="button" data-modal-url="{% url 'timetrack:session_modal_detail' row.entry.pk %}" data-modal-title="Sessão {{ row.entry.occurred_on|date:'d/m' }}" title="Ver sessão" aria-label="Ver sessão"><i class="fa-solid fa-file-lines action-icon" aria-hidden="true"></i></button>
+                        <button class="tt-icon-action" type="button" data-session-modal-url="{% url 'timetrack:session_edit_modal' row.entry.pk %}" data-session-modal-title="Editar sessão" title="Editar sessão" aria-label="Editar sessão"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+                        <button class="tt-icon-action" type="button" data-session-modal-url="{% url 'timetrack:session_duplicate' row.entry.pk %}" data-session-modal-title="Duplicar sessão" title="Duplicar sessão" aria-label="Duplicar sessão"><i class="fa-solid fa-copy" aria-hidden="true"></i></button>
+                        {% if row.entry.status == 'paused' %}
+                        <form class="tt-inline-form" method="post" action="{% url 'timetrack:timer_action' row.entry.pk 'retomar' %}">{% csrf_token %}<button class="btn" type="submit">Retomar</button></form>
+                        <form class="tt-inline-form" method="post" action="{% url 'timetrack:timer_action' row.entry.pk 'finalizar' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Finalizar</button></form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>{% else %}<p class="tt-empty-inline">Nenhuma sessão registrada nesta semana.</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="box box-primary summary-box tt-data-card">
+        <div class="box-header with-border">
+            <h3 class="box-title">Registros</h3>
+            <div class="tt-card-actions">
+                <button class="btn btn-primary" type="button" data-modal-url="{% url 'timetrack:record_modal_create' %}" data-modal-title="Novo registro"><i class="fa-solid fa-plus" aria-hidden="true"></i> Novo registro</button>
+                <button type="button" class="summary-box-toggle" aria-expanded="true" aria-controls="records-body" aria-label="Minimizar Registros"><i class="fa-solid fa-caret-up" aria-hidden="true"></i></button>
+            </div>
+        </div>
+        <div class="box-body" id="records-body">
+            {% if records %}<div class="tt-table-wrap">
+                <table class="tt-table tt-record-table">
+                    <thead><tr><th>Data</th><th>Registro</th></tr></thead>
+                    <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td><time class="tt-session-date" datetime="{{ record.occurred_on|date:'Y-m-d' }}"><span>{{ record.occurred_on|date:'d/m' }}</span><small>({{ record.occurred_on|date:'D'|capfirst|cut:'.' }})</small></time></td>
+                        <td class="tt-record-cell">{{ record.content|linebreaksbr }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>{% else %}<p class="tt-empty-inline">Nenhum registro nesta semana.</p>{% endif %}
+        </div>
+    </section>
+</div>
+<dialog class="tt-dialog tt-action-dialog" id="session-modal" aria-labelledby="session-modal-title">
+    <div class="tt-dialog-heading"><h2 id="session-modal-title">Nova sessão</h2><button class="tt-dialog-close" type="button" data-close-session-modal aria-label="Fechar">×</button></div>
+    <p class="tt-dialog-status" data-session-modal-status role="status" aria-live="polite"></p>
+    <div class="tt-action-content" data-session-modal-content></div>
+</dialog>
+{% include 'timetrack/components/quick_label_dialog.html' %}
+{% endblock %}
+
+{% block scripts %}
+{{ chart_labels|json_script:'label-chart-names' }}
+{{ chart_hours|json_script:'label-chart-hours' }}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
+<script src="{% static 'timetrack/week.js' %}" defer></script>
+<script src="{% static 'timetrack/action-modal.js' %}" defer></script>
+<script src="{% static 'timetrack/session-labels.js' %}" defer></script>
+{% endblock %}

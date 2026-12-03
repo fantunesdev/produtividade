@@ -1,0 +1,29 @@
+{% extends 'index.html' %}
+{% load static %}
+{% block title %}{{ page_title }} · Tempo{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}">{% endblock %}
+{% block content %}
+<div class="tt-page tt-form-page">
+    <div class="tt-heading">
+        <div>
+            <p class="tt-eyebrow">TEMPO</p>
+            <h1>{{ page_title }}</h1>
+            {% if form_description %}<p>{{ form_description }}</p>{% endif %}
+        </div>
+        <a class="btn" href="{% url form_cancel_url %}">Voltar</a>
+    </div>
+    <section class="tt-panel">
+        {% block form_notice %}{% endblock %}
+        <form method="post" class="tt-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="tt-errors">{{ form.non_field_errors }}</div>{% endif %}
+            {% block form_fields %}{% include 'timetrack/components/form_fields.html' %}{% endblock %}
+            <div class="tt-form-actions">
+                {% block form_actions %}<button class="btn btn-primary" type="submit">{{ form_submit_label }}</button>{% endblock %}
+                <a class="tt-small-link" href="{% url form_cancel_url %}">Cancelar</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% block form_after %}{% endblock %}
+{% endblock %}

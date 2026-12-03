@@ -1,0 +1,13 @@
+<section class="box box-primary tt-modal-card">
+    <div class="box-header with-border"><h3 class="box-title">Sessão · {{ entry.occurred_on|date:'d/m' }}</h3></div>
+    <div class="box-body">
+        <dl class="tt-session-details">
+            <div><dt>Data</dt><dd>{{ entry.occurred_on|date:'d/m/Y' }}</dd></div>
+            <div><dt>Duração investida</dt><dd>{{ duration_label }}</dd></div>
+            <div><dt>Situação</dt><dd>{% if entry.status == 'running' %}Em andamento{% elif entry.status == 'paused' %}Pausada{% else %}Concluída{% endif %}</dd></div>
+            <div class="tt-session-detail-wide"><dt>Descrição</dt><dd>{{ entry.description|linebreaks }}</dd></div>
+            {% if entry.notes %}<div class="tt-session-detail-wide"><dt>Anotações</dt><dd>{{ entry.notes|linebreaks }}</dd></div>{% endif %}
+            <div class="tt-session-detail-wide"><dt>Etiquetas</dt><dd>{% for label in entry.labels.all %}<span class="tt-label">{{ label.name }}</span>{% empty %}<span class="tt-muted">Nenhuma etiqueta</span>{% endfor %}</dd></div>
+        </dl>
+    </div>
+</section>

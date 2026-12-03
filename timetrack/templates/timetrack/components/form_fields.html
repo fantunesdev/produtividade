@@ -1,0 +1,8 @@
+{% for field in form %}
+<div class="tt-field tt-field-{{ field.name }}{% if field.name == 'labels' %} tt-label-field{% endif %}">
+    {{ field.label_tag }}{{ field }}
+    {% if show_quick_label_button and field.name == 'labels' %}<button class="btn tt-add-label" type="button" data-open-label-dialog>+ Nova etiqueta</button>{% endif %}
+    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+    {% if field.errors %}<div class="tt-errors">{{ field.errors }}</div>{% endif %}
+</div>
+{% endfor %}

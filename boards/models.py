@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
 
+from common.models import Label
+
 
 class Board(models.Model):
     name = models.CharField('nome', max_length=120)
@@ -18,6 +20,7 @@ class Board(models.Model):
         related_name='shared_boards',
         verbose_name='membros',
     )
+    labels = models.ManyToManyField(Label, through='BoardLabel', related_name='boards', blank=True)
     created_at = models.DateTimeField('criado em', auto_now_add=True)
     updated_at = models.DateTimeField('atualizado em', auto_now=True)
 
@@ -45,7 +48,7 @@ class BoardList(models.Model):
         return self.name
 
 
-class CardLabel(models.Model):
+class BoardLabel(models.Model):
     COLOR_PALETTE = [
         ('#61BD4F', 'Verde'),
         ('#F2D600', 'Amarelo'),
@@ -59,8 +62,8 @@ class CardLabel(models.Model):
         ('#B3BAC5', 'Cinza'),
     ]
 
-    board = models.ForeignKey(Board, on_delete=models.CASCADE, related_name='labels')
-    name = models.CharField('nome', max_length=80, blank=True)
+    board = models.ForeignKey(Board, on_delete=models.CASCADE, related_name='label_links')
+    label = models.ForeignKey(Label, on_delete=models.CASCADE, related_name='board_links')
     color = models.CharField(
         'cor', max_length=7, default='#61BD4F',
         validators=[RegexValidator(
@@ -71,12 +74,11 @@ class CardLabel(models.Model):
     created_at = models.DateTimeField('criada em', auto_now_add=True)
 
     class Meta:
-        ordering = ['name', 'id']
-        verbose_name = 'etiqueta'
-        verbose_name_plural = 'etiquetas'
+        ordering = ['label__name', 'id']
+        constraints = [models.UniqueConstraint(fields=['board', 'label'], name='board_label_link_uniq')]
 
     def __str__(self):
-        return self.name or self.color
+        return f'{self.board}: {self.label}'
 
 
 class Card(models.Model):
@@ -84,7 +86,7 @@ class Card(models.Model):
     title = models.CharField('título', max_length=200)
     description = models.TextField('descrição', blank=True)
     due_date = models.DateField('prazo', blank=True, null=True)
-    labels = models.ManyToManyField(CardLabel, blank=True, related_name='cards', verbose_name='etiquetas')
+    labels = models.ManyToManyField(Label, blank=True, related_name='cards', verbose_name='etiquetas')
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

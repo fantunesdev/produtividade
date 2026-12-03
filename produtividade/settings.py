@@ -49,7 +49,9 @@ INSTALLED_APPS = [
     'api',
     'rest_framework',
     'ckeditor',
+    'common.apps.CommonConfig',
     'boards',
+    'timetrack',
 ]
 
 MIDDLEWARE = [

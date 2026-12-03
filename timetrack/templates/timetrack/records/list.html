@@ -1,0 +1,13 @@
+{% extends 'index.html' %}
+{% load static %}
+{% block title %}Registros · Tempo{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}">{% endblock %}
+{% block content %}
+<div class="tt-page">
+    <div class="tt-heading"><div><p class="tt-eyebrow">TEMPO</p><h1>Registros</h1><p>Reflexões e observações independentes das sessões de tempo.</p></div><div class="tt-actions"><a class="btn" href="{% url 'timetrack:week_current' %}">Voltar à semana</a><a class="btn btn-primary" href="{% url 'timetrack:record_create' %}">Novo registro</a></div></div>
+    <section class="tt-record-list">
+    {% for record in object_list %}<article class="tt-panel tt-record"><div class="tt-record-meta"><time>{{ record.occurred_on|date:'j \d\e F \d\e Y' }}</time><span>Criado em {{ record.created_at|date:'j \d\e F \d\e Y, H:i' }}</span></div><div class="tt-record-content">{{ record.content|linebreaks }}</div><div class="tt-inline-actions"><a class="tt-small-link" href="{% url 'timetrack:record_update' record.pk %}">Editar</a><a class="tt-small-link tt-danger-link" href="{% url 'timetrack:record_delete' record.pk %}">Excluir</a></div></article>
+    {% empty %}<div class="tt-panel"><p class="tt-empty-inline">Nenhum registro ainda.</p></div>{% endfor %}
+    </section>
+</div>
+{% endblock %}

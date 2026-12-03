@@ -2,19 +2,21 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 
 from common.views import BaseView
+from common.models import Label
 from .forms import (
     AttachmentForm, BoardForm, BoardListForm, CardDescriptionForm, CardDueDateForm,
     CardForm, CardLabelForm, CardTitleForm,
     ChecklistForm, ChecklistItemForm, CommentForm, ShareBoardForm,
 )
 from .models import (
-    Board, BoardList, Card, CardActivity, CardAttachment, CardChecklist, CardLabel,
+    Board, BoardLabel, BoardList, Card, CardActivity, CardAttachment, CardChecklist,
     CardChecklistItem, CardComment,
 )
 from .services import (
@@ -59,6 +61,11 @@ class BoardDetailView(LoginRequiredMixin, View):
             if open_card_pk.isdecimal() else None
         )
         auto_open_card_url = reverse('card_detail', kwargs={'pk': auto_open_card.pk}) if auto_open_card else ''
+        board_colors = dict(board.label_links.values_list('label_id', 'color'))
+        for board_list in lists:
+            for card in board_list.cards.all():
+                for label in card.labels.all():
+                    label.color = board_colors.get(label.pk, '#61BD4F')
         return render(request, 'boards/board_detail.html', {
             'board': board,
             'lists': lists,
@@ -229,12 +236,21 @@ class CardDetailView(LoginRequiredMixin, View):
         ]
         feed.extend({'kind': 'activity', 'entry': activity, 'created_at': activity.created_at} for activity in history)
         feed.sort(key=lambda entry: (entry['created_at'], entry['entry'].pk), reverse=True)
+        board = card.board_list.board
+        board_colors = dict(board.label_links.values_list('label_id', 'color'))
+        labels = Label.objects.filter(
+            Q(owner=request.user) | Q(board_links__board=board),
+        ).distinct()
+        for label in labels:
+            label.color = board_colors.get(label.pk, '#61BD4F')
+        for label in card.labels.all():
+            label.color = board_colors.get(label.pk, '#61BD4F')
         return render(request, 'boards/card_detail.html', {
             'card': card,
-            'board': card.board_list.board,
+            'board': board,
             'checklists': card.checklists.all(),
-            'labels': CardLabel.objects.filter(board=card.board_list.board),
-            'label_colors': CardLabel.COLOR_PALETTE,
+            'labels': labels,
+            'label_colors': BoardLabel.COLOR_PALETTE,
             'selected_label_ids': {label.pk for label in card.labels.all()},
             'label_form': CardLabelForm(),
             'attachments': card.attachments.all(),
@@ -299,10 +315,15 @@ class CardContentUpdateView(LoginRequiredMixin, View):
 class CardLabelToggleView(LoginRequiredMixin, View):
     def post(self, request, card_pk):
         card = get_object_or_404(CardService.get_queryset(request.user), pk=card_pk)
-        label = get_object_or_404(CardLabel, pk=request.POST.get('label_id'), board=card.board_list.board)
+        board = card.board_list.board
+        label = get_object_or_404(
+            Label.objects.filter(Q(owner=request.user) | Q(board_links__board=board)).distinct(),
+            pk=request.POST.get('label_id'),
+        )
         if card.labels.filter(pk=label.pk).exists():
             card.labels.remove(label)
         else:
+            BoardLabel.objects.get_or_create(board=board, label=label)
             card.labels.add(label)
         return redirect('card_detail', pk=card.pk)
 
@@ -312,9 +333,17 @@ class CardLabelCreateView(LoginRequiredMixin, View):
         card = get_object_or_404(CardService.get_queryset(request.user), pk=card_pk)
         form = CardLabelForm(request.POST)
         if form.is_valid():
-            label = form.save(commit=False)
-            label.board = card.board_list.board
-            label.save()
+            name = form.cleaned_data['name'].strip()
+            board = card.board_list.board
+            label = Label.objects.filter(
+                Q(owner=request.user) | Q(board_links__board=board),
+                name__iexact=name,
+            ).distinct().first()
+            if label is None:
+                label = Label.objects.create(owner=request.user, name=name)
+            BoardLabel.objects.update_or_create(
+                board=board, label=label, defaults={'color': form.cleaned_data['color']},
+            )
             card.labels.add(label)
         else:
             messages.error(request, 'Confira o nome e a cor da etiqueta.')
@@ -324,10 +353,20 @@ class CardLabelCreateView(LoginRequiredMixin, View):
 class CardLabelUpdateView(LoginRequiredMixin, View):
     def post(self, request, card_pk, label_pk):
         card = get_object_or_404(CardService.get_queryset(request.user), pk=card_pk)
-        label = get_object_or_404(CardLabel, pk=label_pk, board=card.board_list.board)
-        form = CardLabelForm(request.POST, instance=label)
+        board = card.board_list.board
+        link = get_object_or_404(BoardLabel.objects.select_related('label'), board=board, label_id=label_pk)
+        label = link.label
+        form = CardLabelForm(request.POST)
         if form.is_valid():
-            form.save()
+            new_name = form.cleaned_data['name'].strip()
+            if label.owner_id == request.user.pk:
+                label.name = new_name
+                label.save(update_fields=['name'])
+            elif new_name != label.name:
+                messages.error(request, 'Somente a pessoa proprietária pode alterar o nome compartilhado da etiqueta.')
+                return redirect('card_detail', pk=card.pk)
+            link.color = form.cleaned_data['color']
+            link.save(update_fields=['color'])
         else:
             messages.error(request, 'Confira o nome e a cor da etiqueta.')
         return redirect('card_detail', pk=card.pk)
@@ -336,7 +375,11 @@ class CardLabelUpdateView(LoginRequiredMixin, View):
 class CardLabelDeleteView(LoginRequiredMixin, View):
     def post(self, request, card_pk, label_pk):
         card = get_object_or_404(CardService.get_queryset(request.user), pk=card_pk)
-        get_object_or_404(CardLabel, pk=label_pk, board=card.board_list.board).delete()
+        board = card.board_list.board
+        get_object_or_404(BoardLabel, board=board, label_id=label_pk).delete()
+        cards_in_board = Card.objects.filter(board_list__board=board)
+        through = Card.labels.through
+        through.objects.filter(card_id__in=cards_in_board, label_id=label_pk).delete()
         return redirect('card_detail', pk=card.pk)
 
 

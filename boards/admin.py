@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from .models import (
-    Board, BoardList, Card, CardActivity, CardAttachment, CardChecklist, CardLabel,
+    Board, BoardLabel, BoardList, Card, CardActivity, CardAttachment, CardChecklist,
     CardChecklistItem, CardComment,
 )
 
@@ -37,11 +37,11 @@ class CardAdmin(admin.ModelAdmin):
     filter_horizontal = ('labels',)
 
 
-@admin.register(CardLabel)
-class CardLabelAdmin(admin.ModelAdmin):
-    list_display = ('name', 'color', 'board')
+@admin.register(BoardLabel)
+class BoardLabelAdmin(admin.ModelAdmin):
+    list_display = ('label', 'color', 'board')
     list_filter = ('board', 'color')
-    search_fields = ('name',)
+    search_fields = ('label__name',)
 
 
 @admin.register(CardChecklist)

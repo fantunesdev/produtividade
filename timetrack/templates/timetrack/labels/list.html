@@ -1,0 +1,14 @@
+{% extends 'index.html' %}
+{% load static %}
+{% block title %}Etiquetas · Tempo{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}">{% endblock %}
+{% block content %}
+<div class="tt-page">
+    <div class="tt-heading"><div><p class="tt-eyebrow">TEMPO</p><h1>Etiquetas</h1><p>Etiquetas reutilizáveis para agrupar sessões.</p></div><div class="tt-actions"><a class="btn" href="{% url 'timetrack:week_current' %}">Voltar à semana</a><a class="btn btn-primary" href="{% url 'timetrack:label_create' %}">Nova etiqueta</a></div></div>
+    <section class="tt-panel">
+        {% if object_list %}<div class="tt-label-list">
+        {% for label in object_list %}<div class="tt-label-row"><span class="tt-label">{{ label.name }}</span><div class="tt-inline-actions">{% if label.owner_id == request.user.pk %}<a class="tt-small-link" href="{% url 'timetrack:label_update' label.pk %}">Editar</a><a class="tt-small-link tt-danger-link" href="{% url 'timetrack:label_delete' label.pk %}">Excluir</a>{% else %}<span class="tt-muted">Compartilhada pelo Boards</span>{% endif %}</div></div>{% endfor %}
+        </div>{% else %}<p class="tt-empty-inline">Nenhuma etiqueta ainda. Crie uma para agrupar sessões relacionadas.</p>{% endif %}
+    </section>
+</div>
+{% endblock %}

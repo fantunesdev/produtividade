@@ -59,13 +59,13 @@
                                     <form method="post" action="{% url 'card_label_toggle' card.pk %}">{% csrf_token %}<input type="hidden" name="label_id" value="{{ label.pk }}"><button class="label-choice{% if label.pk in selected_label_ids %} is-selected{% endif %}" type="submit"><span class="label-choice-check">{% if label.pk in selected_label_ids %}✓{% endif %}</span><span class="label-choice-color" style="background-color: {{ label.color }}">{{ label.name|default:" " }}</span></button></form>
                                     <button type="button" class="label-edit-toggle" aria-label="Editar etiqueta">✎</button>
                                     <form method="post" action="{% url 'card_label_update' card.pk label.pk %}" class="label-edit-form is-hidden">{% csrf_token %}
-                                        <label>Nome <input class="form-control" name="name" maxlength="80" value="{{ label.name }}"></label>
+                                        <label>Nome <input class="form-control" name="name" maxlength="80" value="{{ label.name }}"{% if label.owner_id != request.user.pk %} readonly title="Somente a pessoa proprietária pode renomear esta etiqueta"{% endif %}></label>
                                         <input type="hidden" name="color" value="{{ label.color }}">
                                         <div class="label-color-palette">{% for color, color_name in label_colors %}<button type="button" class="label-color-swatch{% if label.color == color %} is-active{% endif %}" data-label-color="{{ color }}" style="--swatch-color: {{ color }}" aria-label="{{ color_name }}"></button>{% endfor %}</div>
                                         <label class="label-custom-color-row">Escolher outra cor <input type="color" class="label-custom-color" value="{{ label.color }}"></label>
                                         <button class="btn btn-primary" type="submit">Salvar</button>
                                     </form>
-                                    <form method="post" action="{% url 'card_label_delete' card.pk label.pk %}" class="label-delete-form">{% csrf_token %}<button class="text-button" type="submit" aria-label="Excluir etiqueta">Excluir</button></form>
+                                    <form method="post" action="{% url 'card_label_delete' card.pk label.pk %}" class="label-delete-form">{% csrf_token %}<button class="text-button" type="submit" aria-label="Remover etiqueta deste quadro">Remover do quadro</button></form>
                                 </article>
                                 {% empty %}<p class="card-muted">Este quadro ainda não tem etiquetas.</p>{% endfor %}
                             </div>

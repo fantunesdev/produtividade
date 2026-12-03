@@ -1,0 +1,23 @@
+{% extends 'timetrack/base/form.html' %}
+{% load static %}
+
+{% block form_notice %}
+    {% if entry and entry.status == 'running' %}<p class="tt-notice">Esta sessão está em andamento. Pause ou finalize o cronômetro na visão semanal antes de alterar a duração.</p>{% endif %}
+{% endblock %}
+
+{% block form_fields %}
+    {% include 'timetrack/components/form_fields.html' with show_quick_label_button=True %}
+{% endblock %}
+
+{% block form_actions %}
+    {% if entry %}
+        <button class="btn btn-primary" type="submit">Salvar alterações</button>
+    {% else %}
+        <button class="btn" type="submit" name="action" value="save_manual">Salvar sessão manual</button>
+        <button class="btn btn-primary" type="submit" name="action" value="start_timer">Iniciar cronômetro</button>
+    {% endif %}
+{% endblock %}
+
+{% block form_after %}{% include 'timetrack/components/quick_label_dialog.html' %}{% endblock %}
+
+{% block scripts %}<script src="{% static 'timetrack/session-labels.js' %}" defer></script>{% endblock %}

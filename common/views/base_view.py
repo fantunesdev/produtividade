@@ -121,12 +121,15 @@ class BaseView(LoginRequiredMixin, View):
         return self.form_class
 
     def get_form(self, data=None, files=None, instance=None):
+        return self.get_form_class()(**self.get_form_kwargs(data=data, files=files, instance=instance))
+
+    def get_form_kwargs(self, data=None, files=None, instance=None):
         kwargs = {"instance": instance}
         if data is not None:
             kwargs["data"] = data
         if files is not None:
             kwargs["files"] = files
-        return self.get_form_class()(**kwargs)
+        return kwargs
 
     def get_object(self, request, url_kwargs):
         pk = url_kwargs.get(self.pk_url_kwarg)
