@@ -7,14 +7,14 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'produtividade/settings.py'
+SOURCE = ROOT / 'myprod/settings.py'
 
 
 class SettingsEnvironmentTests(unittest.TestCase):
     def load(self, content='', environment=None):
         with tempfile.TemporaryDirectory(prefix='myprod-settings-test-') as directory:
             root = Path(directory)
-            package = root / 'produtividade'
+            package = root / 'myprod'
             package.mkdir()
             source = package / 'settings.py'
             source.write_text(SOURCE.read_text())
