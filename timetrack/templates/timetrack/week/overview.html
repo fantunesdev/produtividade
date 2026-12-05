@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}Tempo{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}?v=20261205-tree-picker-4">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack_assets/timetrack.css' %}?v=20261205-tree-picker-4">{% endblock %}
 
 {% block content %}
 <div class="tt-page" data-grouping="{{ grouping }}">
@@ -157,7 +157,7 @@
 {{ chart_labels|json_script:'label-chart-names' }}
 {{ chart_hours|json_script:'label-chart-hours' }}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
-<script src="{% static 'timetrack/week.js' %}" defer></script>
-<script src="{% static 'timetrack/action-modal.js' %}?v=20261205-tree-picker-4" defer></script>
-<script src="{% static 'timetrack/session-labels.js' %}?v=20261205-tree-picker-4" defer></script>
+<script src="{% static 'timetrack_assets/week.js' %}" defer></script>
+<script src="{% static 'timetrack_assets/action-modal.js' %}?v=20261205-tree-picker-4" defer></script>
+<script src="{% static 'timetrack_assets/session-labels.js' %}?v=20261205-tree-picker-4" defer></script>
 {% endblock %}

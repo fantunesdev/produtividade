@@ -4,10 +4,15 @@
     if (!visual || !svg) return;
 
     const draw = () => {
+        const root = visual.querySelector('.tt-tree-root-list');
+        if (!root) return;
         const bounds = visual.getBoundingClientRect();
-        const width = Math.max(1, visual.scrollWidth);
-        const height = Math.max(1, visual.scrollHeight);
+        const rootBounds = root.getBoundingClientRect();
+        const width = Math.max(visual.clientWidth, rootBounds.right - bounds.left + visual.scrollLeft + 12);
+        const height = Math.max(visual.clientHeight, rootBounds.bottom - bounds.top + visual.scrollTop + 12);
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', height);
         svg.replaceChildren();
 
         visual.querySelectorAll('li').forEach(parentItem => {
@@ -42,9 +47,5 @@
     draw();
     window.addEventListener('resize', draw);
     visual.addEventListener('scroll', draw, {passive: true});
-    if (window.ResizeObserver) {
-        const observer = new ResizeObserver(draw);
-        observer.observe(visual);
-        visual.querySelectorAll('[data-tree-node]').forEach(node => observer.observe(node));
-    }
+    document.fonts?.ready.then(draw);
 })();

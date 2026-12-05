@@ -111,7 +111,7 @@
 .tt-tree-path-separator { padding: 0 6px; color: #8e6666; }
 .tt-tree-visual { overflow: auto; padding: 24px 8px 10px; }
 .tt-tree-visual { position: relative; }
-.tt-tree-connectors { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tt-tree-connectors { position: absolute; z-index: 0; top: 0; left: 0; width: auto; height: auto; overflow: hidden; pointer-events: none; }
 .tt-tree-connector { fill: none; stroke: #cccccc; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tt-tree-visual ul { position: relative; display: flex; justify-content: center; gap: 10px; padding: 26px 0 0; margin: 0; list-style: none; }
 .tt-tree-visual > .tt-tree-root-list { width: max-content; min-width: 100%; justify-content: center; gap: 22px; padding-top: 0; }

@@ -1,7 +1,7 @@
 {% extends 'index.html' %}
 {% load static %}
 {% block title %}Excluir etiqueta · Tempo{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack_assets/timetrack.css' %}">{% endblock %}
 {% block content %}
 <div class="tt-page tt-form-page"><div class="tt-heading"><div><p class="tt-eyebrow">TEMPO</p><h1>Excluir etiqueta</h1></div><a class="btn" href="{% url 'timetrack:label_list' %}">Voltar às etiquetas</a></div>
     <section class="tt-panel"><p>Excluir <strong>{{ object.name }}</strong>? Ela também será removida de todos os cartões e sessões que a utilizam.</p><p class="tt-muted">{{ object.cards.count }} cartões · {{ object.time_entries.count }} sessões · {{ object.boards.count }} quadros</p>{% if error %}<div class="tt-errors">{{ error }}</div>{% endif %}<form method="post" class="tt-form-actions">{% csrf_token %}<button class="btn btn-primary" type="submit">Excluir etiqueta</button><a class="tt-small-link" href="{% url 'timetrack:label_list' %}">Cancelar</a></form></section>
