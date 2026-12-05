@@ -109,8 +109,9 @@
 .tt-tree-explanation p { margin: 0; color: var(--tt-muted); font-size: .88rem; }
 .tt-tree-path { display: block; margin: 5px 0; color: #e2b3b3; font-size: .88rem; }
 .tt-tree-path-separator { padding: 0 6px; color: #8e6666; }
-.tt-tree-visual { overflow: auto; padding: 24px 8px 10px; }
-.tt-tree-visual { position: relative; }
+.tt-tree-visual { position: relative; overflow: auto; padding: 24px 8px 10px; scrollbar-width: none; -ms-overflow-style: none; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; }
+.tt-tree-visual::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.tt-tree-visual.is-dragging { cursor: grabbing; }
 .tt-tree-connectors { position: absolute; z-index: 0; top: 0; left: 0; width: auto; height: auto; overflow: hidden; pointer-events: none; }
 .tt-tree-connector { fill: none; stroke: #cccccc; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tt-tree-visual ul { position: relative; display: flex; justify-content: center; gap: 10px; padding: 26px 0 0; margin: 0; list-style: none; }

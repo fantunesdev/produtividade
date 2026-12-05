@@ -48,4 +48,52 @@
     window.addEventListener('resize', draw);
     visual.addEventListener('scroll', draw, {passive: true});
     document.fonts?.ready.then(draw);
+
+    let drag = null;
+    let suppressClick = false;
+    visual.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        drag = {
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            scrollLeft: visual.scrollLeft,
+            scrollTop: visual.scrollTop,
+            moved: false,
+        };
+        visual.setPointerCapture(event.pointerId);
+    });
+    visual.addEventListener('pointermove', event => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        const deltaX = event.clientX - drag.x;
+        const deltaY = event.clientY - drag.y;
+        if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
+            drag.moved = true;
+            visual.classList.add('is-dragging');
+            event.preventDefault();
+        }
+        if (drag.moved) {
+            visual.scrollLeft = drag.scrollLeft - deltaX;
+            visual.scrollTop = drag.scrollTop - deltaY;
+        }
+    });
+    const stopDrag = event => {
+        if (!drag || (event.pointerId !== undefined && event.pointerId !== drag.pointerId)) return;
+        if (drag.moved) {
+            suppressClick = true;
+            window.setTimeout(() => { suppressClick = false; }, 0);
+        }
+        if (visual.hasPointerCapture(drag.pointerId)) visual.releasePointerCapture(drag.pointerId);
+        drag = null;
+        visual.classList.remove('is-dragging');
+    };
+    visual.addEventListener('pointerup', stopDrag);
+    visual.addEventListener('pointercancel', stopDrag);
+    visual.addEventListener('lostpointercapture', stopDrag);
+    visual.addEventListener('click', event => {
+        if (suppressClick) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }, true);
 })();
