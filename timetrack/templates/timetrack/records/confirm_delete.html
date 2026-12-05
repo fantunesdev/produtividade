@@ -1,7 +1,7 @@
 {% extends 'index.html' %}
 {% load static %}
 {% block title %}Excluir registro · Tempo{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack_assets/timetrack.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'myprod_timetrack/timetrack.css' %}">{% endblock %}
 {% block content %}
 <div class="tt-page tt-form-page"><div class="tt-heading"><div><p class="tt-eyebrow">TEMPO</p><h1>Excluir registro</h1></div><a class="btn" href="{% url 'timetrack:record_list' %}">Voltar aos registros</a></div>
     <section class="tt-panel"><p>Excluir este registro?</p><blockquote>{{ object.content|truncatechars:240 }}</blockquote>{% if error %}<div class="tt-errors">{{ error }}</div>{% endif %}<form method="post" class="tt-form-actions">{% csrf_token %}<button class="btn btn-primary" type="submit">Excluir registro</button><a class="tt-small-link" href="{% url 'timetrack:record_list' %}">Cancelar</a></form></section>

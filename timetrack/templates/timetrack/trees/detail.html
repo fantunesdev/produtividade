@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}{{ tree.name }} · Árvore{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack_assets/timetrack.css' %}?v=20261205-tree-diagram-8">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'myprod_timetrack/timetrack.css' %}?v=20261205-tree-diagram-8">{% endblock %}
 
 {% block content %}
 <div class="tt-page">
@@ -81,4 +81,4 @@
 {% include 'timetrack/components/quick_label_dialog.html' %}
 {% endblock %}
 
-{% block scripts %}<script src="{% static 'timetrack_assets/tree-visual.js' %}?v=20261205-tree-svg-3" defer></script><script src="{% static 'timetrack_assets/tree-label-modal.js' %}?v=20261205-tree-label-modal-1" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'myprod_timetrack/tree-visual.js' %}?v=20261205-tree-svg-3" defer></script><script src="{% static 'myprod_timetrack/tree-label-modal.js' %}?v=20261205-tree-label-modal-1" defer></script>{% endblock %}

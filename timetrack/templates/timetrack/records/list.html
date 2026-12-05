@@ -1,7 +1,7 @@
 {% extends 'index.html' %}
 {% load static %}
 {% block title %}Registros · Tempo{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack_assets/timetrack.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'myprod_timetrack/timetrack.css' %}">{% endblock %}
 {% block content %}
 <div class="tt-page">
     <div class="tt-heading"><div><p class="tt-eyebrow">TEMPO</p><h1>Registros</h1><p>Reflexões e observações independentes das sessões de tempo.</p></div><div class="tt-actions"><a class="btn" href="{% url 'timetrack:week_current' %}">Voltar à semana</a><a class="btn btn-primary" href="{% url 'timetrack:record_create' %}">Novo registro</a></div></div>

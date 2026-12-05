@@ -122,7 +122,7 @@ class SessionTests(TimeTrackTestCase):
         response = self.client.get(reverse('timetrack:session_create'))
         self.assertContains(response, 'data-open-label-dialog')
         self.assertContains(response, 'id="id_labels"')
-        self.assertContains(response, 'timetrack_assets/session-labels.js')
+        self.assertContains(response, 'myprod_timetrack/session-labels.js')
 
     def test_manual_session_saves_duration_and_reusable_labels(self):
         first_label = Label.objects.create(owner=self.user, name='Health')
