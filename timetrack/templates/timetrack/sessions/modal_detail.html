@@ -7,7 +7,8 @@
             <div><dt>Situação</dt><dd>{% if entry.status == 'running' %}Em andamento{% elif entry.status == 'paused' %}Pausada{% else %}Concluída{% endif %}</dd></div>
             <div class="tt-session-detail-wide"><dt>Descrição</dt><dd>{{ entry.description|linebreaks }}</dd></div>
             {% if entry.notes %}<div class="tt-session-detail-wide"><dt>Anotações</dt><dd>{{ entry.notes|linebreaks }}</dd></div>{% endif %}
-            <div class="tt-session-detail-wide"><dt>Etiquetas</dt><dd>{% for label in entry.labels.all %}<span class="tt-label">{{ label.name }}</span>{% empty %}<span class="tt-muted">Nenhuma etiqueta</span>{% endfor %}</dd></div>
+            <div class="tt-session-detail-wide"><dt>Etiquetas efetivas</dt><dd>{% for label in effective_labels %}<span class="tt-label">{{ label.name }}</span>{% empty %}<span class="tt-muted">Nenhuma etiqueta</span>{% endfor %}</dd></div>
+            <div class="tt-session-detail-wide"><dt>Conceitos efetivos</dt><dd>{% for concept in effective_concepts %}<span class="tt-label">{{ concept.name }}</span>{% empty %}<span class="tt-muted">Nenhum conceito</span>{% endfor %}</dd></div>
         </dl>
     </div>
 </section>

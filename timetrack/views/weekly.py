@@ -9,7 +9,7 @@ from django.views import View
 
 from timetrack.formatting import format_duration
 from timetrack.models import TimeEntry
-from timetrack.services import RecordService, TimeEntryService
+from timetrack.services import ClassificationService, RecordService, TimeEntryService
 
 
 class WeeklyOverviewView(LoginRequiredMixin, View):
@@ -32,14 +32,29 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
             occurred_on__gte=week_start, occurred_on__lt=week_end,
         )
         now, rows, total_seconds = timezone.now(), [], 0
-        label_totals = defaultdict(int)
+        label_totals, concept_totals = defaultdict(int), defaultdict(int)
         for entry in entries:
             seconds = entry.current_duration_seconds(now)
             total_seconds += seconds
-            rows.append({'entry': entry, 'duration_seconds': seconds, 'duration_label': format_duration(seconds)})
-            for label in entry.labels.all():
+            effective_labels = ClassificationService.effective_labels(entry)
+            effective_concepts = ClassificationService.effective_concepts(entry)
+            rows.append({
+                'entry': entry, 'duration_seconds': seconds, 'duration_label': format_duration(seconds),
+                'effective_labels': sorted(effective_labels, key=lambda item: (item.name.casefold(), item.pk)),
+                'effective_concepts': sorted(effective_concepts, key=lambda item: (item.name.casefold(), item.pk)),
+            })
+            for label in effective_labels:
                 label_totals[label] += seconds
+            for concept in effective_concepts:
+                concept_totals[concept] += seconds
         ordered_labels = sorted(label_totals.items(), key=lambda item: (-item[1], item[0].name.casefold()))
+        ordered_concepts = sorted(concept_totals.items(), key=lambda item: (-item[1], item[0].name.casefold()))
+        grouping = 'labels' if request.GET.get('agrupar') == 'etiquetas' else 'concepts'
+        selected_items = ordered_concepts if grouping == 'concepts' else ordered_labels
+        selected_totals = [
+            {'name': item.name, 'pk': item.pk, 'seconds': seconds, 'duration_label': format_duration(seconds)}
+            for item, seconds in selected_items
+        ]
         previous_week, next_week = week_start - timedelta(days=7), week_start + timedelta(days=7)
         running_entry = TimeEntryService.get_queryset(request.user).filter(status=TimeEntry.Status.RUNNING).first()
         return render(request, 'timetrack/week/overview.html', {
@@ -58,7 +73,15 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
                 }
                 for label, seconds in ordered_labels
             ],
-            'chart_labels': [label.name for label, _ in ordered_labels],
-            'chart_hours': [round(seconds / 3600, 2) for _, seconds in ordered_labels],
+            'chart_labels': [item.name for item, _ in (ordered_concepts if grouping == 'concepts' else ordered_labels)],
+            'chart_hours': [round(seconds / 3600, 2) for _, seconds in (ordered_concepts if grouping == 'concepts' else ordered_labels)],
+            'concept_totals': [
+                {'concept': concept, 'seconds': seconds, 'duration_label': format_duration(seconds)}
+                for concept, seconds in ordered_concepts
+            ],
+            'chart_concept_names': [concept.name for concept, _ in ordered_concepts],
+            'chart_concept_hours': [round(seconds / 3600, 2) for _, seconds in ordered_concepts],
+            'grouping': grouping,
+            'selected_totals': selected_totals,
             'running_entry': running_entry,
         })

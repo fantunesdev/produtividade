@@ -7,10 +7,25 @@ from django.views import View
 
 from timetrack.formatting import format_duration
 from timetrack.forms import TimeEntryForm
-from timetrack.models import TimeEntry
+from timetrack.models import ConceptLabel, LabelTreeRelation, TimeEntry
 from timetrack.services import TimeEntryService
+from timetrack.services import ClassificationService
 
 from .base import TimeTrackModelFormView
+
+
+def classification_context(user):
+    return {
+        'label_tree_edges': list(LabelTreeRelation.objects.filter(
+            tree__owner=user,
+        ).values(
+            'tree_id', 'source_label_id', 'related_label_id',
+            'source_label__name', 'related_label__name',
+        )),
+        'label_concepts': list(ConceptLabel.objects.filter(
+            concept__owner=user,
+        ).values('label_id', 'concept_id', 'concept__name')),
+    }
 
 
 class SessionModalDetailView(LoginRequiredMixin, View):
@@ -23,6 +38,8 @@ class SessionModalDetailView(LoginRequiredMixin, View):
         return render(request, 'timetrack/sessions/modal_detail.html', {
             'entry': entry,
             'duration_label': format_duration(entry.current_duration_seconds()),
+            'effective_labels': ClassificationService.effective_labels(entry),
+            'effective_concepts': ClassificationService.effective_concepts(entry),
         })
 
 
@@ -39,6 +56,7 @@ class SessionDuplicateView(LoginRequiredMixin, View):
             'notes': source.notes,
             'occurred_on': timezone.localdate(),
             'labels': list(source.labels.values_list('pk', flat=True)),
+            'concepts': list(source.concepts.values_list('pk', flat=True)),
         }
 
     def get(self, request, pk):
@@ -51,6 +69,7 @@ class SessionDuplicateView(LoginRequiredMixin, View):
             'card_title': 'Dados da sessão',
             'submit_label': 'Criar sessão',
             'show_quick_label_button': True,
+            **classification_context(request.user),
         })
 
     def post(self, request, pk):
@@ -66,6 +85,7 @@ class SessionDuplicateView(LoginRequiredMixin, View):
             'card_title': 'Dados da sessão',
             'submit_label': 'Criar sessão',
             'show_quick_label_button': True,
+            **classification_context(request.user),
         })
 
 
@@ -81,6 +101,7 @@ class SessionQuickCreateView(LoginRequiredMixin, View):
             'submit_label': 'Criar sessão',
             'card_title': 'Dados da sessão',
             'show_quick_label_button': True,
+            **classification_context(request.user),
         })
 
     def post(self, request):
@@ -94,6 +115,7 @@ class SessionQuickCreateView(LoginRequiredMixin, View):
             'submit_label': 'Criar sessão',
             'card_title': 'Dados da sessão',
             'show_quick_label_button': True,
+            **classification_context(request.user),
         })
 
 
@@ -120,6 +142,7 @@ class SessionEditModalView(LoginRequiredMixin, View):
             'card_title': 'Dados da sessão',
             'show_quick_label_button': True,
             'delete_url': reverse('timetrack:session_delete_modal', args=[entry.pk]),
+            **classification_context(self.request.user),
         }
 
     def get(self, request, pk):

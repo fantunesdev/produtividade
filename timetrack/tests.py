@@ -9,7 +9,8 @@ from django.utils import timezone
 
 from boards.models import Board, BoardLabel, BoardList, Card
 from common.models import Label
-from .models import Record, TimeEntry
+from .models import Concept, LabelTree, LabelTreeRelation, Record, TimeEntry
+from .services.classification import ClassificationService
 from .services import ActiveTimerExists, TimeEntryService
 
 
@@ -482,3 +483,134 @@ class RecordTests(TimeTrackTestCase):
         response = self.client.post(reverse('timetrack:record_delete', args=[record.pk]))
         self.assertRedirects(response, reverse('timetrack:record_list'))
         self.assertFalse(Record.objects.filter(pk=record.pk).exists())
+
+
+class ConceptAndTreeTests(TimeTrackTestCase):
+    def test_tree_detail_builds_generic_to_specific_branches(self):
+        music, repertoire, dream_theater, song = [
+            Label.objects.create(owner=self.user, name=name)
+            for name in ('Música', 'Repertório', 'Dream Theater', 'Take the Time')
+        ]
+        tree = LabelTree.objects.create(owner=self.user, name='Repertório musical')
+        for specific, broad in ((song, dream_theater), (dream_theater, repertoire), (repertoire, music)):
+            LabelTreeRelation.objects.create(tree=tree, source_label=specific, related_label=broad)
+
+        response = self.client.get(reverse('timetrack:tree_detail', args=[tree.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-open-tree-label-dialog')
+        self.assertContains(response, 'data-quick-label-form')
+        branch = response.context['tree_branches'][0]
+        self.assertEqual(branch['name'], 'Música')
+        self.assertEqual(branch['children'][0]['name'], 'Repertório')
+        self.assertEqual(branch['children'][0]['children'][0]['name'], 'Dream Theater')
+        self.assertEqual(branch['children'][0]['children'][0]['children'][0]['name'], 'Take the Time')
+
+    def test_session_modal_receives_user_tree_edges_and_concept_label_links(self):
+        music = Label.objects.create(owner=self.user, name='Música')
+        song = Label.objects.create(owner=self.user, name='Take the Time')
+        concept = Concept.objects.create(owner=self.user, name='Music')
+        concept.labels.add(music)
+        tree = LabelTree.objects.create(owner=self.user, name='Repertoire')
+        LabelTreeRelation.objects.create(tree=tree, source_label=song, related_label=music)
+
+        response = self.client.get(reverse('timetrack:session_quick_create'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'timetrack-label-tree-edges')
+        self.assertEqual(response.context['label_tree_edges'], [{
+            'tree_id': tree.pk, 'source_label_id': song.pk, 'related_label_id': music.pk,
+            'source_label__name': song.name, 'related_label__name': music.name,
+        }])
+        self.assertEqual(response.context['label_concepts'], [{
+            'label_id': music.pk, 'concept_id': concept.pk, 'concept__name': concept.name,
+        }])
+
+    def test_concepts_are_user_scoped_and_crud_links_broad_labels(self):
+        broad = Label.objects.create(owner=self.user, name='Música')
+        other_concept = Concept.objects.create(owner=self.other_user, name='Private')
+        response = self.client.post(reverse('timetrack:concept_create'), {
+            'name': 'Music', 'description': 'Área de estudo', 'labels': [str(broad.pk)],
+        })
+        self.assertRedirects(response, reverse('timetrack:concept_list'))
+        concept = Concept.objects.get(owner=self.user, name='Music')
+        self.assertEqual(list(concept.labels.all()), [broad])
+        self.assertNotContains(self.client.get(reverse('timetrack:concept_list')), other_concept.name)
+        self.assertEqual(self.client.get(reverse('timetrack:concept_update', args=[other_concept.pk])).status_code, 404)
+
+    def test_tree_expands_specific_labels_to_broad_labels_and_concepts_dynamically(self):
+        music = Label.objects.create(owner=self.user, name='Música')
+        technique = Label.objects.create(owner=self.user, name='Técnica')
+        double_thumb = Label.objects.create(owner=self.user, name='Double Thumb')
+        concept = Concept.objects.create(owner=self.user, name='Music')
+        concept.labels.add(music)
+        tree = LabelTree.objects.create(owner=self.user, name='Music labels')
+        LabelTreeRelation.objects.create(tree=tree, source_label=double_thumb, related_label=technique)
+        LabelTreeRelation.objects.create(tree=tree, source_label=technique, related_label=music)
+        entry = TimeEntry.objects.create(
+            user=self.user, description='Bass technique', occurred_on=timezone.localdate(), duration_seconds=600,
+        )
+        entry.labels.add(double_thumb)
+
+        self.assertEqual(ClassificationService.effective_labels(entry), {double_thumb, technique, music})
+        self.assertEqual(ClassificationService.effective_concepts(entry), {concept})
+        self.assertContains(self.client.get(reverse('timetrack:week_current')), 'Music')
+
+        tree.relations.filter(source_label=technique).delete()
+        self.assertEqual(ClassificationService.effective_labels(entry), {double_thumb, technique})
+        self.assertEqual(ClassificationService.effective_concepts(entry), set())
+
+    def test_multiple_paths_are_deduplicated_and_direct_concept_does_not_add_labels(self):
+        broad = Label.objects.create(owner=self.user, name='Music')
+        left = Label.objects.create(owner=self.user, name='Left')
+        right = Label.objects.create(owner=self.user, name='Right')
+        specific = Label.objects.create(owner=self.user, name='Specific')
+        tree = LabelTree.objects.create(owner=self.user, name='Paths')
+        for source, target in ((specific, left), (specific, right), (left, broad), (right, broad)):
+            LabelTreeRelation.objects.create(tree=tree, source_label=source, related_label=target)
+        concept = Concept.objects.create(owner=self.user, name='Health')
+        entry = TimeEntry.objects.create(
+            user=self.user, description='Independent concept', occurred_on=timezone.localdate(), duration_seconds=60,
+        )
+        entry.concepts.add(concept)
+        self.assertEqual(ClassificationService.effective_labels(entry), set())
+        self.assertEqual(ClassificationService.effective_concepts(entry), {concept})
+        entry.labels.add(specific)
+        labels = ClassificationService.effective_labels(entry)
+        self.assertEqual(labels, {specific, left, right, broad})
+        self.assertEqual(sum(label == broad for label in labels), 1)
+
+    def test_tree_forms_reject_cycles(self):
+        parent = Label.objects.create(owner=self.user, name='Parent')
+        child = Label.objects.create(owner=self.user, name='Child')
+        tree = LabelTree.objects.create(owner=self.user, name='No cycles')
+        LabelTreeRelation.objects.create(tree=tree, source_label=child, related_label=parent)
+        response = self.client.post(reverse('timetrack:tree_detail', args=[tree.pk]), {
+            'source_label': str(parent.pk), 'related_label': str(child.pk),
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'ciclo')
+        self.assertEqual(tree.relations.count(), 1)
+
+    def test_weekly_concept_toggle_uses_the_same_week_and_full_session_duration(self):
+        label = Label.objects.create(owner=self.user, name='Music')
+        concept = Concept.objects.create(owner=self.user, name='Music concept')
+        concept.labels.add(label)
+        entry = TimeEntry.objects.create(
+            user=self.user, description='Practice', occurred_on=timezone.localdate(), duration_seconds=1800,
+        )
+        entry.labels.add(label)
+        response = self.client.get(reverse('timetrack:week_current') + '?agrupar=conceitos')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['grouping'], 'concepts')
+        self.assertEqual(response.context['concept_totals'][0]['seconds'], 1800)
+        self.assertEqual(len(response.context['entries']), 1)
+
+    def test_weekly_overview_defaults_to_concepts(self):
+        response = self.client.get(reverse('timetrack:week_current'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['grouping'], 'concepts')
+
+        labels_response = self.client.get(reverse('timetrack:week_current') + '?agrupar=etiquetas')
+        self.assertEqual(labels_response.context['grouping'], 'labels')

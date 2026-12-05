@@ -2,22 +2,23 @@
 {% load static %}
 
 {% block title %}Tempo{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}?v=20261205-tree-picker-4">{% endblock %}
 
 {% block content %}
-<div class="tt-page">
+<div class="tt-page" data-grouping="{{ grouping }}">
     <div class="tt-heading">
         <div>
             <p class="tt-eyebrow">TEMPO</p>
             <h1>Visão semanal</h1>
             <p>{{ week_start|date:'j \d\e F' }} – {{ week_end|date:'j \d\e F \d\e Y' }} · Semana {{ iso_week }}</p>
         </div>
+        <div class="tt-actions"><a class="btn" href="{% url 'timetrack:concept_list' %}">Conceitos</a><a class="btn" href="{% url 'timetrack:tree_list' %}">Árvores de etiquetas</a></div>
     </div>
 
     <nav class="tt-week-nav" aria-label="Navegar entre semanas">
-        <a href="{% url 'timetrack:week' previous_year previous_week %}" aria-label="Semana anterior" title="Semana anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
-        <a href="{% url 'timetrack:week_current' %}" aria-label="Semana atual" title="Semana atual"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
-        <a href="{% url 'timetrack:week' next_year next_week %}" aria-label="Próxima semana" title="Próxima semana"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+        <a href="{% url 'timetrack:week' previous_year previous_week %}?agrupar={% if grouping == 'concepts' %}conceitos{% else %}etiquetas{% endif %}" aria-label="Semana anterior" title="Semana anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+        <a href="{% url 'timetrack:week_current' %}?agrupar={% if grouping == 'concepts' %}conceitos{% else %}etiquetas{% endif %}" aria-label="Semana atual" title="Semana atual"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
+        <a href="{% url 'timetrack:week' next_year next_week %}?agrupar={% if grouping == 'concepts' %}conceitos{% else %}etiquetas{% endif %}" aria-label="Próxima semana" title="Próxima semana"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
     </nav>
 
     {% if running_entry %}
@@ -49,19 +50,20 @@
 
         <div class="box box-primary summary-box tt-summary-card">
             <div class="box-header with-border">
-                <h3 class="box-title">Tempo por etiqueta</h3>
+                <h3 class="box-title">Tempo por {% if grouping == 'concepts' %}conceito{% else %}etiqueta{% endif %}</h3>
                 <div class="tt-card-actions">
+                    <div class="tt-inline-actions"><a class="btn{% if grouping == 'labels' %} btn-primary{% endif %}" href="?agrupar=etiquetas">Etiquetas</a><a class="btn{% if grouping == 'concepts' %} btn-primary{% endif %}" href="?agrupar=conceitos">Conceitos</a></div>
                     <a class="tt-icon-action tt-manage-tags" href="{% url 'timetrack:label_list' %}" aria-label="Gerenciar etiquetas" title="Gerenciar etiquetas"><i class="fa-solid fa-tags" aria-hidden="true"></i></a>
                     <button type="button" class="summary-box-toggle" aria-expanded="true" aria-controls="label-summary-body" aria-label="Minimizar Tempo por etiqueta"><i class="fa-solid fa-caret-up" aria-hidden="true"></i></button>
                 </div>
             </div>
             <div class="box-body" id="label-summary-body">
-                {% if label_totals %}<div class="tt-table-wrap">
+                {% if selected_totals %}<div class="tt-table-wrap">
                 <table class="tt-table">
-                    <thead><tr><th>Etiqueta</th><th class="tt-number">Tempo</th></tr></thead>
+                    <thead><tr><th>{% if grouping == 'concepts' %}Conceito{% else %}Etiqueta{% endif %}</th><th class="tt-number">Tempo</th></tr></thead>
                     <tbody>
-                    {% for item in label_totals %}
-                    <tr><td><span class="tt-label">{{ item.label.name }}</span></td><td class="tt-number" data-label-total data-label-id="{{ item.label.pk }}" data-seconds="{{ item.seconds }}">{{ item.duration_label }}</td></tr>
+                    {% for item in selected_totals %}
+                    <tr><td><span class="tt-label">{{ item.name }}</span></td><td class="tt-number" data-group-total data-group-id="{{ item.pk }}" data-seconds="{{ item.seconds }}">{{ item.duration_label }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
@@ -72,11 +74,11 @@
 
     <section class="box box-primary summary-box tt-data-card">
         <div class="box-header with-border">
-            <h3 class="box-title">Horas por etiqueta</h3>
+            <h3 class="box-title">Horas por {% if grouping == 'concepts' %}conceito{% else %}etiqueta{% endif %}</h3>
             <button type="button" class="summary-box-toggle" aria-expanded="true" aria-controls="label-chart-body" aria-label="Minimizar Horas por etiqueta"><i class="fa-solid fa-caret-up" aria-hidden="true"></i></button>
         </div>
         <div class="box-body" id="label-chart-body">
-            {% if label_totals %}<p class="tt-card-description">Os totais das etiquetas podem se sobrepor.</p><div class="tt-chart"><canvas id="label-hours-chart" aria-label="Gráfico de barras das horas por etiqueta" role="img"></canvas></div>
+            {% if selected_totals %}<p class="tt-card-description">Os totais {% if grouping == 'concepts' %}dos conceitos{% else %}das etiquetas{% endif %} podem se sobrepor.</p><div class="tt-chart"><canvas id="label-hours-chart" aria-label="Gráfico de barras do tempo agrupado" role="img"></canvas></div>
             {% else %}<p class="tt-empty-inline">Adicione etiquetas às sessões para visualizar o gráfico.</p>{% endif %}
         </div>
     </section>
@@ -92,13 +94,13 @@
         <div class="box-body" id="sessions-body">
         {% if entries %}<div class="tt-table-wrap">
             <table class="tt-table tt-session-table">
-                <thead><tr><th>Data</th><th>Descrição</th><th>Etiquetas</th><th>Situação</th><th class="tt-number">Tempo</th><th></th></tr></thead>
+                <thead><tr><th>Data</th><th>Descrição</th><th>Classificação</th><th>Situação</th><th class="tt-number">Tempo</th><th></th></tr></thead>
                 <tbody>
                 {% for row in entries %}
-                <tr data-label-ids="{% for label in row.entry.labels.all %}{% if not forloop.first %},{% endif %}{{ label.pk }}{% endfor %}">
+                <tr data-label-ids="{% for label in row.effective_labels %}{% if not forloop.first %},{% endif %}{{ label.pk }}{% endfor %}" data-concept-ids="{% for concept in row.effective_concepts %}{% if not forloop.first %},{% endif %}{{ concept.pk }}{% endfor %}">
                     <td><time class="tt-session-date" datetime="{{ row.entry.occurred_on|date:'Y-m-d' }}"><span>{{ row.entry.occurred_on|date:'d/m' }}</span><small>({{ row.entry.occurred_on|date:'D'|capfirst|cut:'.' }})</small></time></td>
                     <td class="tt-session-description"><strong>{{ row.entry.description|linebreaksbr }}</strong>{% if row.entry.notes %}<span>{{ row.entry.notes|truncatechars:120 }}</span>{% endif %}</td>
-                    <td>{% for label in row.entry.labels.all %}<span class="tt-label">{{ label.name }}</span>{% empty %}<span class="tt-muted">—</span>{% endfor %}</td>
+                    <td>{% for label in row.effective_labels %}<span class="tt-label">{{ label.name }}</span>{% endfor %}{% for concept in row.effective_concepts %}<span class="tt-label">{{ concept.name }}</span>{% endfor %}{% if not row.effective_labels and not row.effective_concepts %}<span class="tt-muted">—</span>{% endif %}</td>
                     <td><span class="tt-status tt-status-{{ row.entry.status }}">{% if row.entry.status == 'running' %}Em andamento{% elif row.entry.status == 'paused' %}Pausada{% else %}Concluída{% endif %}</span></td>
                     <td class="tt-number" {% if row.entry.status == 'running' %}data-live-entry data-started-at="{{ row.entry.timer_started_at|date:'c' }}" data-base-seconds="{{ row.entry.duration_seconds }}" data-rendered-seconds="{{ row.duration_seconds }}"{% endif %}>{{ row.duration_label }}</td>
                     <td class="tt-row-actions">
@@ -156,6 +158,6 @@
 {{ chart_hours|json_script:'label-chart-hours' }}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
 <script src="{% static 'timetrack/week.js' %}" defer></script>
-<script src="{% static 'timetrack/action-modal.js' %}" defer></script>
-<script src="{% static 'timetrack/session-labels.js' %}" defer></script>
+<script src="{% static 'timetrack/action-modal.js' %}?v=20261205-tree-picker-4" defer></script>
+<script src="{% static 'timetrack/session-labels.js' %}?v=20261205-tree-picker-4" defer></script>
 {% endblock %}

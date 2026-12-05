@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import labels, records, sessions, weekly
+from . import classification, labels, records, sessions, weekly
 
 app_name = 'timetrack'
 urlpatterns = [
@@ -8,4 +8,5 @@ urlpatterns = [
     *sessions.urlpatterns,
     *labels.urlpatterns,
     *records.urlpatterns,
+    *classification.urlpatterns,
 ]

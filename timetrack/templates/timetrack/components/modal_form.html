@@ -4,7 +4,11 @@
         <form method="post" action="{{ form_action }}" class="tt-form tt-modal-form" data-modal-form>
             {% csrf_token %}
             {% if form.non_field_errors %}<div class="tt-errors">{{ form.non_field_errors }}</div>{% endif %}
-            {% include 'timetrack/components/form_fields.html' with show_quick_label_button=show_quick_label_button %}
+            {% include 'timetrack/components/form_fields.html' with show_quick_label_button=show_quick_label_button filterable_labels=True %}
+            <section class="tt-tree-explanation" data-tree-explanation aria-live="polite">
+                <h4>Árvores</h4>
+                <div data-tree-paths><p class="tt-muted">Selecione etiquetas para ver as associações das árvores.</p></div>
+            </section>
             <div class="tt-form-actions">
                 <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
                 {% if delete_url %}<button class="btn btn-danger" type="button" data-session-delete-url="{{ delete_url }}">Excluir sessão</button>{% endif %}
@@ -12,3 +16,5 @@
         </form>
     </div>
 </section>
+{{ label_tree_edges|json_script:'timetrack-label-tree-edges' }}
+{{ label_concepts|json_script:'timetrack-label-concepts' }}

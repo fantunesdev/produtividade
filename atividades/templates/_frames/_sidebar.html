@@ -4,7 +4,7 @@
 
                 <!-- INÍCIO EXEMPLO ÍTEM COMUM -->
                 <li>
-                    <a href="{% url 'listar_semana_atual' %}">
+                    <a href="{% url 'timetrack:week_current' %}">
                         <div>
                             <i class="fa-solid fa-house"></i>
                         </div>
@@ -15,16 +15,6 @@
                 </li>
                 <!-- FIM EXEMPLO ÍTEM COMUM -->
                 <li>
-                    <a href="{% url 'cadastrar_atividade' %}">
-                        <div>
-                            <i class="fas fa-edit icon"></i>
-                        </div>
-                        <div class="toggle">
-                            <span>Cadastrar</span>
-                        </div>
-                    </a>
-                </li>
-                <li>
                     <a href="{% url 'board_list' %}">
                         <div><i class="fa-solid fa-table-columns"></i></div>
                         <div class="toggle"><span>Quadros</span></div>
@@ -34,16 +24,6 @@
                     <a href="{% url 'timetrack:week_current' %}">
                         <div><i class="fa-regular fa-clock"></i></div>
                         <div class="toggle"><span>Tempo</span></div>
-                    </a>
-                </li>
-                <li>
-                    <a href="{% url 'cadastrar_atividade_em_lote' %}">
-                        <div>
-                            <i class="fas fa-list-ol icon"></i>
-                        </div>
-                        <div class="toggle">
-                            <span>Cadastrar em Lote</span>
-                        </div>
                     </a>
                 </li>
                 {% comment %} <li>
@@ -63,7 +43,7 @@
                             <i class="fas fa-list icon"></i>
                         </div>
                         <div class="toggle">
-                            <span>Listar </span>
+                            <span>Legado</span>
                         </div>
                         <div class="align-right">
                             <i class="fa-solid fa-angle-down inverse-toggle"></i>
@@ -71,6 +51,9 @@
                     </a>
                 </li>
                     <ul id="listar-submenu" class="toggledable toggled">
+                        <li><a href="{% url 'listar_semana_atual' %}">Visão antiga</a></li>
+                        <li><a href="{% url 'cadastrar_atividade' %}">Cadastrar atividade</a></li>
+                        <li><a href="{% url 'cadastrar_atividade_em_lote' %}">Cadastrar em lote</a></li>
                         <li>
                             <a href="{% url 'listar_atividades' %}">Todas as atividades</a>
                         </li>

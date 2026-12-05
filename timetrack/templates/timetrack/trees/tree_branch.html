@@ -1,0 +1,8 @@
+<li>
+    <div class="tt-tree-node" data-tree-node>{{ node.name }}</div>
+    {% if node.children %}
+    <ul>
+        {% for node in node.children %}{% include 'timetrack/trees/tree_branch.html' with node=node %}{% endfor %}
+    </ul>
+    {% endif %}
+</li>

@@ -1,6 +1,7 @@
 {% for field in form %}
 <div class="tt-field tt-field-{{ field.name }}{% if field.name == 'labels' %} tt-label-field{% endif %}">
-    {{ field.label_tag }}{{ field }}
+    {{ field.label_tag }}
+    {% if field.name == 'labels' and filterable_labels %}<div class="tt-label-picker" data-label-picker><input class="form-control" type="search" data-label-filter placeholder="Filtrar etiquetas..." aria-label="Filtrar etiquetas">{{ field }}</div>{% else %}{{ field }}{% endif %}
     {% if show_quick_label_button and field.name == 'labels' %}<button class="btn tt-add-label" type="button" data-open-label-dialog>+ Nova etiqueta</button>{% endif %}
     {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
     {% if field.errors %}<div class="tt-errors">{{ field.errors }}</div>{% endif %}

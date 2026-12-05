@@ -1,0 +1,84 @@
+{% extends 'index.html' %}
+{% load static %}
+
+{% block title %}{{ tree.name }} · Árvore{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'timetrack/timetrack.css' %}?v=20261205-tree-diagram-6">{% endblock %}
+
+{% block content %}
+<div class="tt-page">
+    <div class="tt-heading">
+        <div>
+            <p class="tt-eyebrow">TEMPO · ÁRVORE</p>
+            <h1>{{ tree.name }}</h1>
+            {% if tree.description %}<p>{{ tree.description }}</p>{% endif %}
+        </div>
+        <div class="tt-actions">
+            <a class="btn" href="{% url 'timetrack:tree_list' %}">Voltar às árvores</a>
+            <a class="btn" href="{% url 'timetrack:tree_update' tree.pk %}">Editar</a>
+        </div>
+    </div>
+
+    <section class="box box-primary summary-box tt-tree-visual-panel">
+        <div class="box-header with-border">
+            <h3 class="box-title">Organograma de etiquetas</h3>
+        </div>
+        <div class="box-body">
+            {% if tree_branches %}
+            <div class="tt-tree-visual" data-tree-visual role="img" aria-label="Árvore de etiquetas {{ tree.name }}">
+                <svg class="tt-tree-connectors" data-tree-connectors aria-hidden="true"></svg>
+                <div class="tt-tree-caption"><h2>Ramificações</h2><p>As etiquetas mais abrangentes ficam no topo; as específicas aparecem abaixo.</p></div>
+                <ul class="tt-tree-root-list">
+                    {% for node in tree_branches %}{% include 'timetrack/trees/tree_branch.html' with node=node %}{% endfor %}
+                </ul>
+            </div>
+            {% else %}
+            <p class="tt-empty-inline">Adicione associações para visualizar as ramificações.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="box box-primary summary-box tt-tree-management-card">
+        <div class="box-header with-border"><h3 class="box-title">Adicionar associação</h3></div>
+        <div class="box-body">
+            <p>Ao escolher a etiqueta específica numa sessão, a abrangente será incluída automaticamente.</p>
+            <form method="post" class="tt-form" data-tree-relation-form>
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="tt-errors">{{ form.non_field_errors }}</div>{% endif %}
+                {% for field in form %}
+                <div class="tt-field">
+                    {{ field.label_tag }}{{ field }}
+                    {% if field.errors %}<div class="tt-errors">{{ field.errors }}</div>{% endif %}
+                </div>
+                {% endfor %}
+                <div class="tt-form-actions">
+                    <button class="btn btn-primary" type="submit">Adicionar associação</button>
+                    <button class="btn" type="button" data-open-tree-label-dialog>Nova etiqueta</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="box box-primary summary-box tt-tree-management-card">
+        <div class="box-header with-border"><h3 class="box-title">Associações</h3></div>
+        <div class="box-body">
+        {% if relations %}
+        <div class="tt-label-list">
+            {% for relation in relations %}
+            <div class="tt-label-row">
+                <span><span class="tt-label">{{ relation.source_label.name }}</span> → <span class="tt-label">{{ relation.related_label.name }}</span></span>
+                <form method="post" action="{% url 'timetrack:tree_relation_delete' tree.pk relation.pk %}">
+                    {% csrf_token %}<button class="btn" type="submit">Remover</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="tt-empty-inline">Nenhuma associação nesta árvore.</p>
+        {% endif %}
+        </div>
+    </section>
+</div>
+{% include 'timetrack/components/quick_label_dialog.html' %}
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'timetrack/tree-visual.js' %}?v=20261205-tree-svg-1" defer></script><script src="{% static 'timetrack/tree-label-modal.js' %}?v=20261205-tree-label-modal-1" defer></script>{% endblock %}

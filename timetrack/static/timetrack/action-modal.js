@@ -56,6 +56,7 @@
                 });
                 if (!response.ok || response.redirected) throw new Error('Não foi possível carregar a sessão.');
                 content.innerHTML = await response.text();
+                window.dispatchEvent(new Event('timetrack:modal-content-loaded'));
                 status.textContent = '';
                 content.querySelector('[autofocus], [name="duration_minutes"], [name="content"]')?.focus();
             } catch (error) {
@@ -99,6 +100,7 @@
                 return;
             }
             content.innerHTML = await response.text();
+            window.dispatchEvent(new Event('timetrack:modal-content-loaded'));
             status.textContent = 'Confira os campos indicados.';
         } catch (error) {
             status.textContent = error.message;

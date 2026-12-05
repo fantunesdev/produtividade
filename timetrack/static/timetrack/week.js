@@ -66,10 +66,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const sessionIsInSelectedWeek = runningRows.length > 0;
     const totalNode = document.querySelector('[data-live-total]');
     const initialTotal = totalNode ? Number(totalNode.dataset.seconds) : 0;
-    const labelNodes = Array.from(document.querySelectorAll('[data-label-total]'));
-    const initialLabels = new Map(labelNodes.map(node => [node.dataset.labelId, Number(node.dataset.seconds)]));
+    const labelNodes = Array.from(document.querySelectorAll('[data-group-total]'));
+    const initialLabels = new Map(labelNodes.map(node => [node.dataset.groupId, Number(node.dataset.seconds)]));
     const row = runningRows[0];
-    const labelIds = row ? (row.closest('tr').dataset.labelIds || '').split(',').filter(Boolean) : [];
+    const grouping = document.querySelector('.tt-page')?.dataset.grouping || 'labels';
+    const groupIds = row ? (row.closest('tr').dataset[grouping === 'concepts' ? 'conceptIds' : 'labelIds'] || '').split(',').filter(Boolean) : [];
 
     const update = () => {
         const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
@@ -83,8 +84,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         labelNodes.forEach((node, index) => {
             if (!sessionIsInSelectedWeek) return;
-            if (!labelIds.includes(node.dataset.labelId)) return;
-            const seconds = (initialLabels.get(node.dataset.labelId) || 0) + delta;
+            if (!groupIds.includes(node.dataset.groupId)) return;
+            const seconds = (initialLabels.get(node.dataset.groupId) || 0) + delta;
             node.dataset.seconds = String(seconds);
             node.textContent = formatDuration(seconds);
             if (chart && chart.data.datasets[0]) chart.data.datasets[0].data[index] = seconds / 3600;
